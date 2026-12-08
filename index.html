@@ -3772,6 +3772,24 @@ function k25Hub(k){const h=K25.hubs[k];if(!h)return;openMenu(`<div class="hdr"><
 const k25H=home;home=function(){const r=k25H.apply(this,arguments);try{const o=M.querySelector('.home .r3:not(.k17x)');if(o)o.remove()}catch(e){}return r};
 const k25A=pkAct;pkAct=function(a){if(a.startsWith('hub:'))return k25Hub(a.slice(4));return k25A(a)};
 
+// p26: shareable Daily Challenge link (result + "beat it" invite)
+function k26Link(o){return K22.base+'#d='+encodeURIComponent([o.num,o.rel,o.medal,o.grid,o.name].join('|'))}
+const k26F=k15Finish;k15Finish=function(){k26F.apply(this,arguments);try{const d=S.daily,me=S.players&&S.players.find(p=>p.me);if(!d||!me||d.tl)return;const n=S.holes.length,t=tot(me,n),rel=t-d.par,medal=t<=d.medals.gold?'gold':t<=d.medals.silver?'silver':t<=d.medals.bronze?'bronze':'none';
+ const grid=S.holes.map((h,i)=>{const df=me.scores[i]-S.pars[i];return df<=-2?'🟦':df===-1?'🟩':df===0?'🟨':df===1?'🟧':'🟥'}).join('');
+ const url=k26Link({num:d.num,rel,medal,grid,name:(prof().name||'A golfer').slice(0,14)});K15.link=url;K15.msg=`⛳ I scored ${fmtPar(rel)} ${DMEDAL[medal]||''} on Fairway Pro Daily #${d.num} ${grid}. Can you beat it?\n${url}`;
+ const rc=$('#k15rc');if(!rc||rc.querySelector('[data-pk=k26copy]'))return;rc.insertAdjacentHTML('beforeend',`<div style="margin-top:10px"><div class="sm">Send a link that shows your result and lets a friend play the same Daily:</div><div style="display:flex;gap:6px;margin-top:6px"><input readonly value="${esc(url)}" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:12px" onfocus="this.select()"><button data-pk="k26copy" style="padding:9px 14px;border-radius:10px;border:0;background:#e8c35a;color:#1b1a10;font-weight:800;cursor:pointer">Copy link</button></div></div>`);S.endHTML=$('#modal .mbox').innerHTML}catch(e){console.error(e)}};
+document.getElementById('modal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.dataset.pk!=='k26copy')return;const x=K15.msg||K15.link;
+ const done=()=>{t.textContent='Copied!';toast('Link copied. Paste it in a chat.',2200)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x).then(done,fb);else fb();
+ function fb(){try{const a=document.createElement('textarea');a.value=x;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}catch(er){toast(x,6000)}}});
+// visitor: someone opens a shared daily link
+function k26Visit(){try{const m=/#d=([^&]+)/.exec(location.hash);if(!m)return;const [num,rel,medal,grid,name]=decodeURIComponent(m[1]).split('|');if(!num||!/^[🟦🟩🟨🟧🟥]{1,18}$/u.test(grid||''))return;
+ const el=document.createElement('div');el.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;width:min(440px,92vw);padding:14px 16px;border-radius:16px;background:rgba(14,31,22,.96);border:1px solid rgba(247,213,116,.6);color:#F8FAF8;font:600 14px Inter,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)';
+ const r=+rel,rs=isFinite(r)?(r===0?'E':r>0?'+'+r:''+r):'?',nm=String(name||'A golfer').replace(/[<>&"]/g,'').slice(0,14),em={gold:'🥇',silver:'🥈',bronze:'🥉',none:''}[medal]||'';
+ el.innerHTML=`<div style="font-weight:800;font-size:16px">${nm} scored ${rs} ${em} on Daily #${String(num).replace(/\D/g,'').slice(0,5)}</div><div style="font-size:22px;letter-spacing:2px;margin:6px 0">${grid}</div><div style="opacity:.8;font-size:13px">Can you beat it? Everyone plays the same nine holes today.</div><div style="display:flex;gap:8px;margin-top:10px"><button id="k26play" style="flex:1;padding:10px;border-radius:10px;border:0;background:#e8c35a;color:#1b1a10;font-weight:800;cursor:pointer">Play today's Daily</button><button id="k26x" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;cursor:pointer">Close</button></div>`;document.body.appendChild(el);
+ $('#k26x').onclick=()=>el.remove();$('#k26play').onclick=()=>{el.remove();try{pkAct('daily')}catch(e){}}}catch(e){}}
+setTimeout(k26Visit,1400);
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
