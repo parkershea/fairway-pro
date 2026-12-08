@@ -3449,7 +3449,7 @@ const k16A=pkAct;pkAct=function(a){if(typeof a==='string'&&(a==='tl'||a.startsWi
  return k16A(a)};
 
 // p17: main menu stage (golfer + club rack on the right, modes on the left), coins, round pay
-const K17={club:0,drag:null,shown:null};
+const K17={club:0,drag:null,shown:null};const K17X=[];
 document.head.insertAdjacentHTML('beforeend',`<style>
 #menu.k17{overflow:hidden;pointer-events:none;background:linear-gradient(90deg,rgba(8,20,13,.88) 0%,rgba(8,20,13,.66) 36%,rgba(8,20,13,.08) 62%,rgba(8,20,13,0) 100%)}
 #menu.k17 .wrap{max-width:none;margin:0;height:100%}
@@ -3516,8 +3516,9 @@ function k17Rack(){const P=prof(),el=document.createElement('div');el.className=
  el.addEventListener('click',e=>{const u=e.target.closest('[data-k17up]');if(u){e.stopPropagation();const ci=+u.dataset.k17up,m=k18Buy(ci);if(m){toast(m,1800);return}S.club=K17.club;placeGolfer();el.querySelector('#k17cl').innerHTML=chips();el.querySelector('#k17inf').innerHTML=info(ci);const n=document.getElementById('k17n');if(n)n.textContent=Math.round(prof().money||0).toLocaleString('en-US');LS.set('fp_k17',{shown:Math.round(prof().money||0)});toast(CLUBS[ci].name+' is now Level '+k18Lvl(ci),2200);return}
   const b=e.target.closest('[data-k17]');if(!b)return;e.stopPropagation();K17.club=+b.dataset.k17;S.club=K17.club;placeGolfer();el.querySelectorAll('[data-k17]').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('#k17inf').innerHTML=info(K17.club)});
  M.appendChild(el);
- const w=document.createElement('div');w.className='k17r k17who';w.textContent=(P.name||'Your golfer');M.appendChild(w)}
-const k17H=home;home=function(){k17H.apply(this,arguments);try{if(S.phase!=='menu'||!M.querySelector('.home'))return;k17Stage(true);k17Coins();k17Rack()}catch(e){console.error(e)}};
+ const w=document.createElement('div');w.className='k17r k17who';w.textContent=(P.name||'Your golfer')+(typeof k22Title==='function'&&k22Title()?' · '+k22Title():'');M.appendChild(w)}
+function k17Pills(){const root=M.querySelector('.home');if(!root||root.querySelector('.k17x'))return;const d=document.createElement('div');d.className='r3 k17x';d.style.marginTop='4px';K17X.forEach(([pk,t])=>{const b=document.createElement('button');b.className='pill2';b.textContent=t;b.setAttribute('data-pk',pk);d.appendChild(b)});const f=root.querySelector('.mfoot');if(f)f.before(d);else root.appendChild(d)}
+const k17H=home;home=function(){k17H.apply(this,arguments);try{if(S.phase!=='menu'||!M.querySelector('.home'))return;k17Stage(true);k17Coins();k17Rack();k17Pills()}catch(e){console.error(e)}};
 // every finished round pays coins
 const K17P=new WeakSet();
 function k17Pay(){const me=S.players.find(p=>p.me)||S.players[0],n=S.holes.length;
@@ -3544,10 +3545,9 @@ function k18Mul(ci){return ci===13?.75:ci===0?1.5:1}
 function k18Cost(ci,lv){return Math.round(K18.cost[lv-1]*k18Mul(ci)/5)*5}
 function k18Lvl(ci){const o=LS.get('fp_k18',{});return Math.max(1,Math.min(5,o[ci]||1))}
 function k18On(){try{return!(S.daily||S.online||(typeof OL!=='undefined'&&OL.on))}catch(e){return true}}
-function k18Apply(){const on=k18On();if(K18.on===on&&!K18.dirty)return;K18.on=on;K18.dirty=0;CLUBS.forEach((c,i)=>{if(i<13)c.carry=Math.round(K18.base[i]*(on?K18.dist[k18Lvl(i)-1]:1))})}
+function k18Apply(){const on=k18On();if(K18.on===on&&!K18.dirty)return;K18.on=on;K18.dirty=0;CLUBS.forEach((c,i)=>{if(i<13)c.carry=Math.round(K18.base[i]*(on?K18.dist[k18Lvl(i)-1]*(typeof k21Carry==='function'?k21Carry():1):1))})}
 function k18Buy(ci){const lv=k18Lvl(ci);if(lv>=5)return'Max level';const cost=k18Cost(ci,lv+1),P=prof();if((P.money||0)<cost)return'Not enough coins';
  P.money-=cost;LS.set('fp_career',P);const o=LS.get('fp_k18',{});o[ci]=lv+1;LS.set('fp_k18',o);K18.dirty=1;k18Apply();return''}
-k18Apply();
 const k18WF=winFor;winFor=function(ci,L,set){let w=k18WF(ci,L,set);if(ci<0||ci>13||!k18On())return w;const lv=k18Lvl(ci);w*=K18.win[lv-1];if(lv>=3&&(S.lieS===ROUGH||S.lieS===HEAVY||S.lieS===SAND))w*=1.12;return w};
 const k18SP=shotParams;shotParams=function(pw,dev){const r=k18SP(pw,dev);try{const ci=S.club;if(ci<=13&&k18On()){const lv=k18Lvl(ci);r.wind*=K18.wind[lv-1];if(lv>=4&&ci!==13)r.side+=S.spin.x*1.1*.25}}catch(e){}return r};
 const k18RM=rollMulFor;rollMulFor=function(ci,lieS){let m=k18RM(ci,lieS);try{if(ci<13&&k18On()&&k18Lvl(ci)>=4&&S.spin.y<0)m*=.85}catch(e){}return m};
@@ -3566,6 +3566,198 @@ const k19SP=shotParams;shotParams=function(pw,dev){const r=k19SP(pw,dev);try{
  const r0=k19SP(pw,0),base=ci===13?.12:.09,sf=clamp(base/Math.max(.01,r.win),.6,2.4),e=d*sf,
   sm=ci===0?1.45:ci===1?1.2:ci===2?1.1:1,aim=r0.aim-e*(ci===13?K19.gp:K19.g);
  r.e=e;r.aim=aim;r.dx=Math.sin(aim);r.dz=Math.cos(aim);r.side=r0.side+e*K19.gs*sm;r.win*=.4}catch(x){}return r};
+
+// p20: five shot shapes (big fade, fade, straight, draw, big draw)
+const K20={nm:['Big fade','Fade','Straight','Draw','Big draw'],v:[24,12,0,-12,-24]};
+S.k20=2;
+document.head.insertAdjacentHTML('beforeend','<style>#k2row{display:none!important}#k20row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 6px 0}#k20row span{font-size:13px;color:var(--dim);margin-right:2px}#k20row .mini2{padding:3px 9px;font-size:12px}#k20row .mini2.on{background:#e8c35a;color:#1b1a10;border-color:#e8c35a}</style>');
+(function(){const r=document.createElement('div');r.className='lie';r.id='k20row';r.innerHTML='<span>Shape</span>'+K20.nm.map((n,i)=>`<button class="mini2" data-k20="${i}">${n}</button>`).join('');$('#k2row').after(r);
+ r.addEventListener('click',e=>{const b=e.target.closest('[data-k20]');if(!b||S.phase!=='ready')return;k20Set(+b.dataset.k20)})})();
+function k20Scale(){return clamp((CLUBS[S.club]?CLUBS[S.club].carry:200)/230,.45,1.1)}
+function k20Set(i){S.k20=clamp(i,0,4);S.curve=Math.round(K20.v[S.k20]*k20Scale());try{$('#k2curve').value=S.curve;k2CurveLbl()}catch(e){}updPreview();k20Hud();try{k2ui(700+S.k20*60,.05,.1)}catch(e){}}
+function k20Hud(){const r=$('#k20row');if(!r)return;r.hidden=S.club===13;r.querySelectorAll('[data-k20]').forEach(b=>b.classList.toggle('on',+b.dataset.k20===S.k20));
+ if(S.k20!==2&&S.club!==13){const c=Math.round(K20.v[S.k20]*k20Scale());if(c!==S.curve){S.curve=c;try{$('#k2curve').value=c;k2CurveLbl()}catch(e){}}}}
+const k20UH=updHUD;updHUD=function(){k20UH();k20Hud()};
+const k20PS=prepareShot;prepareShot=function(){const r=k20PS.apply(this,arguments);S.k20=2;S.curve=0;try{$('#k2curve').value=0;k2CurveLbl()}catch(e){}k20Hud();return r};
+// start the ball off-line so the shape brings it back to the target line
+const k20SP=shotParams;shotParams=function(pw,dev){const r=k20SP(pw,dev);try{if(S.k20!==2&&S.curve&&S.club<13&&r.carry>.5){const th=(S.curve/YD)*(S.club===0?1.45:S.club===1?1.2:S.club===2?1.1:1)/r.carry;r.aim+=th;r.dx=Math.sin(r.aim);r.dz=Math.cos(r.aim)}}catch(e){}return r};
+// fades land softer and run less, draws run out
+const k20RM=rollMulFor;rollMulFor=function(ci,lieS){let m=k20RM(ci,lieS);try{if(S.k20!==2&&ci<13){const c=S.curve||0;m*=c>0?Math.max(.6,1-.006*c):1+.004*Math.abs(c)}}catch(e){}return m};
+addEventListener('keydown',e=>{if(S.phase!=='ready'||S.club===13||e.target.closest('input,textarea'))return;if(e.key===','||e.key==='<')k20Set(S.k20+1);else if(e.key==='.'||e.key==='>')k20Set(S.k20-1)});
+
+// p21: Pro shop. Balls, gloves and shoes, each with a perk and a downside.
+const K21={
+ ball:[{n:'Range ball',p:0,up:'Baseline',dn:'None',c:1,w:1,r:1,wd:1},
+  {n:'Distance ball',p:400,up:'+3% distance, more roll',dn:'Spin and stopping power down',c:1.03,w:1,r:1.12,wd:1,sp:1.18},
+  {n:'Spin ball',p:500,up:'Big backspin, bites on greens',dn:'-2% distance',c:.98,w:1,r:.95,wd:1,sp:.8},
+  {n:'Soft control ball',p:350,up:'+8% sweet spot',dn:'-4% distance',c:.96,w:1.08,r:.95,wd:1},
+  {n:'Tour ball',p:1200,up:'+2% distance, +5% sweet spot',dn:'-5% roll',c:1.02,w:1.05,r:.95,wd:1}],
+ glove:[{n:'No glove',p:0,up:'Baseline',dn:'None',c:1,w:1,wd:1},
+  {n:'Grip glove',p:250,up:'+6% sweet spot',dn:'-1.5% distance',c:.985,w:1.06,wd:1},
+  {n:'Power glove',p:600,up:'+2.5% distance',dn:'-8% sweet spot',c:1.025,w:.92,wd:1},
+  {n:'Wind glove',p:450,up:'-12% wind effect',dn:'-2% distance',c:.98,w:1,wd:.88}],
+ shoe:[{n:'Street shoes',p:0,up:'Baseline',dn:'None',c:1,w:1,wr:1},
+  {n:'Spikes',p:300,up:'+12% sweet spot from rough and sand',dn:'-2% sweet spot off the tee',c:1,w:1,wr:1.12,wt:.98},
+  {n:'Light shoes',p:400,up:'+1.5% distance',dn:'-6% sweet spot from rough and sand',c:1.015,w:1,wr:.94},
+  {n:'Pro stability shoes',p:900,up:'+8% sweet spot on every lie',dn:'-1.5% distance',c:.985,w:1.08,wr:1.08}]};
+function k21Own(){return LS.get('fp_k21',{own:{ball:[0],glove:[0],shoe:[0]},eq:{ball:0,glove:0,shoe:0}})}
+function k21Gear(){const o=k21Own();return{b:K21.ball[o.eq.ball]||K21.ball[0],g:K21.glove[o.eq.glove]||K21.glove[0],s:K21.shoe[o.eq.shoe]||K21.shoe[0]}}
+function k21Carry(){const q=k21Gear();return q.b.c*q.g.c*q.s.c}
+const k21WF=winFor;winFor=function(ci,L,set){let w=k21WF(ci,L,set);if(ci<0||ci>13||!k18On())return w;const q=k21Gear();w*=q.b.w*q.g.w*q.s.w;
+ const bad=S.lieS===ROUGH||S.lieS===HEAVY||S.lieS===SAND;if(bad)w*=q.s.wr||1;else if(S.lieS===TEE)w*=q.s.wt||1;return w};
+const k21SP=shotParams;shotParams=function(pw,dev){const r=k21SP(pw,dev);try{if(S.club<=13&&k18On()){const q=k21Gear();r.wind*=q.g.wd*q.b.wd}}catch(e){}return r};
+const k21RM=rollMulFor;rollMulFor=function(ci,lieS){let m=k21RM(ci,lieS);try{if(ci<13&&k18On()){const b=k21Gear().b;m*=b.r;if(b.sp&&S.spin.y<0)m*=b.sp}}catch(e){}return m};
+function k21Apply(){K18.dirty=1;k18Apply()}
+function k21Shop(msg){const o=k21Own(),P=prof(),bal=Math.round(P.money||0);
+ const sec=(key,title)=>`<h3>${title}</h3><div class="k21g">${K21[key].map((it,i)=>{const have=o.own[key].includes(i),on=o.eq[key]===i;
+  return`<div class="k21c${on?' on':''}"><b>${it.n}</b><div class="u">+ ${it.up}</div><div class="d">− ${it.dn}</div><button data-pk="shop:${key}:${i}" ${on?'disabled':''}>${on?'Equipped':have?'Equip':it.p.toLocaleString('en-US')+' coins'}</button></div>`}).join('')}</div>`;
+ openMenu(`<style>.k21g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.k21c{padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(16,28,19,.82);font-size:13px}.k21c.on{border-color:#F7D574}.k21c b{font-size:15px}.k21c .u{color:#9be28f;margin-top:6px}.k21c .d{color:#f0a0a0;margin:2px 0 8px}.k21c button{width:100%;padding:8px;border-radius:10px;border:0;background:#F7D574;color:#1b1608;font-weight:800}.k21c button:disabled{opacity:.5}.k21bal{font:800 18px Outfit,Inter,sans-serif;color:#F7D574}</style><div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Pro shop</h2></div><div class="sm">You have <span class="k21bal">${bal.toLocaleString('en-US')} coins</span>. Every item has a trade-off. Gear applies in practice and casual rounds, not in the Daily Challenge, Tour League or online rooms.${msg?`<br><b style="color:#f0a0a0">${msg}</b>`:''}</div>${sec('ball','Balls')}${sec('glove','Gloves')}${sec('shoe','Shoes')}`)}
+function k21Buy(key,i){const o=k21Own(),it=K21[key][i];if(!it)return'';if(!o.own[key].includes(i)){const P=prof();if((P.money||0)<it.p)return'Not enough coins';P.money-=it.p;LS.set('fp_career',P);o.own[key].push(i)}o.eq[key]=i;LS.set('fp_k21',o);k21Apply();return''}
+const k21A=pkAct;pkAct=function(a){if(typeof a==='string'&&(a==='shop'||a.startsWith('shop:'))){if(a==='shop')return k21Shop();const[,k,i]=a.split(':');return k21Shop(k21Buy(k,+i))}return k21A(a)};
+K17X.push(['shop','Pro shop']);
+K18.dirty=1;k18Apply();
+
+// p22: Season track, Clubhouse profile (shareable link), Hall of Fame
+const K22={len:28*864e5,per:150,tiers:[[50],[50],[0,'Rising Star'],[75],[75],[100],[100],[0,'Fairway Regular'],[125],[125],[150],[150],[0,'Pin Seeker'],[175],[175],[200],[200],[0,'Course Master'],[250],[400,'Season Legend']],
+ base:'https://parkershea.github.io/fairway-pro/'};
+function k22Num(t){return Math.floor(((t||Date.now())-TLWS)/K22.len)}
+function k22St(){let s=LS.get('fp_k22',null);const n=k22Num();if(!s||s.n!==n){s={n,xp:0,cl:[],log:(s&&s.log)||[]};if(LS.get('fp_k22',null)){const o=LS.get('fp_k22',null);s.log=(o.log||[]).concat([{n:o.n,t:Math.min(20,Math.floor(o.xp/K22.per))}]).slice(-12)}LS.set('fp_k22',s)}return s}
+function k22Tier(s){return Math.min(20,Math.floor(s.xp/K22.per))}
+function k22Title(){const s=k22St();let t='';for(let i=0;i<k22Tier(s);i++){const r=K22.tiers[i];if(r[1]&&s.cl.includes(i))t=r[1]}return t}
+function k22XP(coins,holes){const s=k22St();s.xp+=20+holes*3+Math.floor(coins/3);LS.set('fp_k22',s)}
+function k22Menu(){const s=k22St(),tier=k22Tier(s),left=Math.max(0,Math.ceil((TLWS+(s.n+1)*K22.len-Date.now())/864e5)),into=s.xp%K22.per,pct=tier>=20?100:Math.round(into/K22.per*100);
+ const rows=K22.tiers.map((r,i)=>{const ok=tier>i,got=s.cl.includes(i),lab=(r[0]?r[0]+' coins':'')+(r[0]&&r[1]?' + ':'')+(r[1]?'title: '+r[1]:'');
+  return`<div class="k22r${got?' got':''}${ok&&!got?' rdy':''}"><b>${i+1}</b><span>${lab}</span>${got?'<i>Claimed</i>':ok?`<button data-pk="season:claim:${i}">Claim</button>`:'<i>Locked</i>'}</div>`}).join('');
+ openMenu(`<style>.k22r{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(16,28,19,.82);margin-top:6px}.k22r b{width:26px;color:#F7D574}.k22r span{flex:1}.k22r i{font-size:12px;color:var(--dim)}.k22r.rdy{border-color:#F7D574}.k22r.got{opacity:.6}.k22r button{padding:6px 14px;border-radius:9px;border:0;background:#F7D574;color:#1b1608;font-weight:800}.k22bar{height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}.k22bar i{display:block;height:100%;background:linear-gradient(90deg,#EAB844,#F7D574)}</style><div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Season ${s.n+1}</h2></div><div class="sm">${left} days left. Finish rounds, Tour League rounds and the Daily Challenge to earn season XP. Every reward is free.</div><div class="k22bar"><i style="width:${pct}%"></i></div><div class="sm"><b>Tier ${tier} of 20</b> · ${tier>=20?'Track complete':into+' / '+K22.per+' XP to tier '+(tier+1)}</div>${rows}`)}
+function k22Claim(i){const s=k22St();if(k22Tier(s)<=i||s.cl.includes(i))return;const r=K22.tiers[i];s.cl.push(i);LS.set('fp_k22',s);if(r[0]){const P=prof();P.money=(P.money||0)+r[0];LS.set('fp_career',P)}k22Menu()}
+// profile / clubhouse
+function k22Prof(){const P=prof(),st=LS.get('fp_stats',{}),rep=pkRep(),s=k22St();
+ return{n:(P.name||'Player').slice(0,16),t:k22Title(),w:P.wins||0,tw:LS.get('fp_tlwins',0)||0,lg:st.longest||0,b:st.birdies||0,e:st.eagles||0,a:st.aces||0,h:st.holes||0,f:rep.name,fo:rep.fans,s:k22Tier(s),sn:s.n+1,div:(LS.get('fp_tl',{})||{}).div||'Rookie',lv:CLUBS.map((c,i)=>k18Lvl(i)).join('')}}
+function k22Link(){const j=JSON.stringify(k22Prof());return K22.base+'#profile='+btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function k22Card(o,visit){const tro=[];for(let i=0;i<Math.min(o.w,12);i++)tro.push('<span>🏆</span>');for(let i=0;i<Math.min(o.tw,12);i++)tro.push('<span>🥇</span>');if(o.a)for(let i=0;i<Math.min(o.a,6);i++)tro.push('<span>⭐</span>');
+ return`<div class="k22p"><div class="k22n">${esc(o.n)}</div>${o.t?`<div class="k22t">${esc(o.t)}</div>`:''}<div class="sm">${esc(o.f)} · ${o.fo.toLocaleString('en-US')} fans · ${esc(o.div)} division</div>
+ <div class="kpis card" style="margin-top:10px"><div class="kpi"><div class="v">${o.w}</div><div class="k">Career wins</div></div><div class="kpi"><div class="v">${o.tw}</div><div class="k">Tour League wins</div></div><div class="kpi"><div class="v">${o.lg||'–'}</div><div class="k">Longest drive (yd)</div></div><div class="kpi"><div class="v">${o.s}/20</div><div class="k">Season ${o.sn} tier</div></div></div>
+ <div class="kpis card"><div class="kpi"><div class="v">${o.h}</div><div class="k">Holes played</div></div><div class="kpi"><div class="v">${o.b}</div><div class="k">Birdies</div></div><div class="kpi"><div class="v">${o.e}</div><div class="k">Eagles</div></div><div class="kpi"><div class="v">${o.a}</div><div class="k">Aces</div></div></div>
+ <h3>Trophy shelf</h3><div class="k22sh">${tro.length?tro.join(''):'<span class="sm">No trophies yet.</span>'}</div>
+ <h3>Bag</h3><div class="k22bag">${CLUBS.map((c,i)=>`<span>${c.sh}<small>L${(o.lv||'')[i]||1}</small></span>`).join('')}</div></div>`}
+const K22CSS='<style>.k22n{font:900 34px Outfit,Inter,sans-serif}.k22t{display:inline-block;margin:4px 0;padding:3px 12px;border-radius:999px;background:#F7D574;color:#1b1608;font:800 13px Inter,sans-serif}.k22sh{display:flex;flex-wrap:wrap;gap:6px;padding:14px;border-radius:14px;border-bottom:8px solid #6b4a22;background:rgba(16,28,19,.7);font-size:30px;min-height:56px}.k22bag{display:flex;flex-wrap:wrap;gap:6px}.k22bag span{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);font:800 15px Inter,sans-serif}.k22bag small{margin-left:4px;color:#F7D574;font-size:11px}</style>';
+function k22Club(msg){openMenu(K22CSS+`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>My clubhouse</h2></div>${k22Card(k22Prof())}<div class="mact" style="margin-top:14px"><button class="p" data-pk="club:copy">Copy profile link</button></div>${msg?`<p class="sm">${msg}</p>`:'<p class="sm">Friends who open your link see this page and your trophies. It has no account or personal data beyond what is shown here.</p>'}`)}
+function k22Visit(){try{const m=/#profile=([\w\-]+)/.exec(location.hash);if(!m)return;const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(!o||typeof o.n!=='string')return;
+ o.n=String(o.n).slice(0,16);['t','f','div'].forEach(k=>o[k]=String(o[k]||'').slice(0,24));['w','tw','lg','b','e','a','h','s','sn','fo'].forEach(k=>o[k]=Math.max(0,Math.min(1e7,+o[k]||0)));o.lv=String(o.lv||'').replace(/[^1-5]/g,'').slice(0,14);
+ openMenu(K22CSS+`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>${esc(o.n)}'s clubhouse</h2></div>${k22Card(o,1)}<div class="mact" style="margin-top:14px"><button class="p" data-go="home">Play Fairway Pro</button></div>`);history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+// Tour League Hall of Fame (champions of past weeks, read from the shared results)
+async function k22HoF(){openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Hall of Fame</h2></div><p class="sm">Loading past Tour League champions…</p>`);
+ const wk=tlWeek(),ws=[];for(let i=1;i<=8;i++)if(wk-i>=0)ws.push(wk-i);let out='';
+ try{const res=await Promise.all(ws.map(w=>tlFetch(w).then(r=>({w,r})).catch(()=>({w,r:[]}))));
+  for(const{w,r}of res){const pars=COURSES[tlCfg(w).ci].pars,rows=r.filter(x=>x.s&&tlStat(x,pars).rd.every(q=>q.c));if(!rows.length)continue;
+   const line=TLDIV.map(d=>{const a=rows.filter(x=>x.d===d);if(!a.length)return'';const top=tlSort(a,pars,true)[0];if(!top||top.cut)return'';return`<div class="k22r"><b style="width:auto;min-width:96px">${d}</b><span>${esc(top.n||'Player')} <small style="color:var(--dim)">${top.tag}</small></span><i>${fmtPar(top.x.t)}</i></div>`}).join('');
+   if(line)out+=`<h3>Week ${w+1} · ${COURSES[tlCfg(w).ci].name}</h3>${line}`}
+ }catch(e){out=''}
+ const el=M.querySelector('.sm');if(!el)return;el.outerHTML=out||'<p class="sm">No completed weeks yet. Champions appear here after a week finishes.</p>'}
+const k22A=pkAct;pkAct=function(a){if(typeof a==='string'){if(a==='season')return k22Menu();if(a.startsWith('season:claim:'))return k22Claim(+a.split(':')[2]);if(a==='club')return k22Club();if(a==='club:copy'){const l=k22Link();try{navigator.clipboard.writeText(l).then(()=>k22Club('Link copied. Send it to a friend.'),()=>k22Club(l))}catch(e){k22Club(l)}return}if(a==='hof')return k22HoF()}return k22A(a)};
+K17X.push(['season','Season track'],['club','My clubhouse'],['hof','Hall of Fame']);
+// season XP on every paid round and the Daily Challenge
+const k22Pay=k17Pay;k17Pay=function(){const r=k22Pay();if(r)try{k22XP(r.tot,r.done)}catch(e){}return r};
+const k22F=k15Finish;k15Finish=function(){k22F.apply(this,arguments);try{const s=k22St();s.xp+=80;LS.set('fp_k22',s)}catch(e){}};
+setTimeout(k22Visit,900);
+
+// p23: highlights + clip recording, ghost chase, real time-of-day weather, lie report
+const K23={mr:null,chunks:[],arm:0};
+document.head.insertAdjacentHTML('beforeend','<style>#k23clip{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:40;display:none;padding:11px 20px;border-radius:999px;border:2px solid #fff;background:#d33a3a;color:#fff;font:800 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)}#k23clip.rec{background:#7a1f1f;animation:k23p 1s infinite}@keyframes k23p{50%{opacity:.6}}#k23g{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;display:none;padding:5px 14px;border-radius:999px;background:rgba(14,31,22,.78);border:1px solid rgba(247,213,116,.5);color:#F8FAF8;font:700 13px Inter,sans-serif;pointer-events:none;white-space:nowrap}</style>');
+document.body.insertAdjacentHTML('beforeend','<button id="k23clip">● Save clip</button><div id="k23g"></div>');
+// ---- clips: record the replay canvas
+function k23RecStart(){try{const cv=R3.domElement;if(!cv.captureStream||!window.MediaRecorder)return false;
+ const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mt)return false;
+ K23.chunks=[];K23.mr=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:6e6});K23.mr.ondataavailable=e=>{if(e.data&&e.data.size)K23.chunks.push(e.data)};
+ K23.mr.onstop=()=>{const ext=mt.includes('mp4')?'mp4':'webm',blob=new Blob(K23.chunks,{type:mt.split(';')[0]}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Fairway-Pro-clip.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},4000);toast('Clip saved to your downloads',2800);K23.mr=null;const b=$('#k23clip');b.classList.remove('rec');b.textContent='● Save clip'};
+ K23.mr.start(200);const b=$('#k23clip');b.classList.add('rec');b.textContent='Recording…';return true}catch(e){return false}}
+$('#k23clip').addEventListener('click',()=>{if(K23.mr||!S.rp)return;K23.arm=1;const d=S.rp.done;pkReplayEnd(true);pkReplay(d)});
+const k23R=pkReplay;pkReplay=function(done){k23R(done);try{if(S.rp){$('#k23clip').style.display='block';if(K23.arm){K23.arm=0;if(!k23RecStart())toast('Your browser cannot record clips',2400)}}}catch(e){}};
+const k23RE=pkReplayEnd;pkReplayEnd=function(s){k23RE(s);try{$('#k23clip').style.display='none';if(K23.mr&&K23.mr.state==='recording'&&!K23.arm){const m=K23.mr;setTimeout(()=>{try{m.stop()}catch(e){}},500)}}catch(e){}};
+// ---- highlights
+function k23Hl(p,score){const hd=p.hd,d=score-H.par,lr=S.lastRec||{},out=[];const c=COURSES[S.ci];
+ if(score===1&&H.par>=3)out.push('Hole in one');else if(d<=-2)out.push(d<=-3?'Albatross':'Eagle');else if(hd.chip)out.push('Chip-in');
+ if(lr.putt&&lr.ft>=25&&score<=H.par)out.push(lr.ft+' ft putt');if((hd.drive||0)>=300)out.push(Math.round(hd.drive)+' yd drive');
+ if(!out.length)return;const L=LS.get('fp_k23hl',[]);out.forEach(k=>L.unshift({t:Date.now(),k,c:c?c.name:'',h:S.holes[S.k]+1,sc:score,par:H.par}));LS.set('fp_k23hl',L.slice(0,40));toast('Highlight saved: '+out[0],2600)}
+const k23CH=commitHole;commitHole=function(p,score){k23CH.apply(this,arguments);try{if(p&&p.me&&p.hd&&S.mode!=='range'&&!H.range)k23Hl(p,score)}catch(e){}};
+function k23Menu(){const L=LS.get('fp_k23hl',[]),dt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Highlights</h2></div><div class="sm">Your best moments are saved here automatically: aces, eagles, chip-ins, long putts and 300-yard drives. To make a video, watch the replay after a shot and tap <b>Save clip</b>. It records the replay and downloads it.</div>${L.length?L.map(h=>`<div class="card" style="margin-top:8px;display:flex;justify-content:space-between;gap:10px"><div><b>${esc(h.k)}</b><div class="sm">${esc(h.c)} · hole ${h.h} · ${dt(h.t)}</div></div><div class="sm" style="align-self:center">${h.sc} on a par ${h.par}</div></div>`).join(''):'<p class="sm" style="margin-top:12px">Nothing yet. Make a birdie-busting round and it will show up here.</p>'}`)}
+// ---- ghost: chase your best score on the same holes
+function k23Key(){return S.ci+':'+S.holes.join(',')}
+function k23Me(){return S.players&&(S.players.find(p=>p.me)||S.players[0])}
+function k23Ghost(){const me=k23Me(),el=$('#k23g');if(!el||!me||!S.holes||['range','party','moment','pputt'].includes(S.mode)||(S.daily&&S.daily.prac)||S.phase==='menu'||S.phase==='locker'){if(el)el.style.display='none';return}
+ const g=(LS.get('fp_k23g',{})[k23Key()]||{}).s;if(!g){el.style.display='none';return}let me2=0,gh=0,n=0;for(let i=0;i<S.k&&i<S.holes.length;i++){if(me.scores[i]==null)continue;n++;me2+=me.scores[i]-S.pars[i];gh+=g[i]-S.pars[i]}
+ if(!n){el.style.display='block';el.textContent='Ghost: your best round is on the course';return}el.style.display='block';el.textContent=`Ghost ${fmtPar(gh)} · You ${fmtPar(me2)} through ${n}`}
+const k23UH=updHUD;updHUD=function(){k23UH();try{k23Ghost();k23Lie()}catch(e){}};
+const k23H=home;home=function(){const r=k23H.apply(this,arguments);try{$('#k23g').style.display='none';$('#k23clip').style.display='none'}catch(e){}return r};
+const k23ER=endRound;endRound=function(t){k23ER(t);try{const me=k23Me();if(!me||!S.holes||['range','party','moment','pputt'].includes(S.mode)||(S.daily&&S.daily.prac)||S.holes.length<3)return;
+ if(me.scores.length<S.holes.length||me.scores.slice(0,S.holes.length).some(v=>v==null))return;const key=k23Key(),G=LS.get('fp_k23g',{}),sc=me.scores.slice(0,S.holes.length),tot=sc.reduce((a,b)=>a+b,0),old=G[key];if(S.k23g===S.rid+key)return;S.k23g=S.rid+key;
+ let msg='';if(!old)msg='Ghost created. Beat this round next time on the same holes.';else if(tot<old.t){const P=prof();P.money=(P.money||0)+25;LS.set('fp_career',P);msg=`You beat your ghost by ${old.t-tot}. +25 coins`}else msg=`Your ghost is ${fmtPar(old.t-S.pars.reduce((a,b)=>a+b,0))}. You finished ${tot-old.t===0?'level with it':(tot-old.t)+' behind'}.`;
+ if(!old||tot<old.t){G[key]={s:sc,t:tot};LS.set('fp_k23g',G)}
+ const mb=$('#modal .mbox');if(mb){const d=document.createElement('div');d.className='card';d.style.margin='10px 0';d.innerHTML=`<b>👻 Ghost</b><div class="sm">${msg}</div>`;const act=mb.querySelector('.mact');act?mb.insertBefore(d,act):mb.appendChild(d);S.endHTML=mb.innerHTML}}catch(e){console.error(e)}};
+// ---- weather: the Random setting follows your clock
+const k23SR=startRound;startRound=function(){K23.wx=S.wx==='random';return k23SR.apply(this,arguments)};
+const k23AW=applyWeather;applyWeather=function(k){if(K23.wx){K23.wx=false;try{const d=new Date(),h=d.getHours()+d.getMinutes()/60,r=Math.random();
+  k=h<5.5?(r<.5?'twilight':'mist'):h<7.5?(r<.5?'morning':r<.8?'dew':'mist'):h<11?(r<.45?'sunny':r<.65?'morning':r<.8?'overcast':r<.9?'windy':'rain'):h<15?(r<.45?'noon':r<.65?'sunny':r<.8?'overcast':r<.9?'windy':'rain'):h<17.5?(r<.4?'afternoon':r<.6?'golden':r<.75?'overcast':r<.88?'windy':'rain'):h<19.5?(r<.55?'sunset':r<.8?'golden':'overcast'):'twilight'}catch(e){}}return k23AW(k)};
+// ---- lie report: what this lie does to the shot
+function k23Lie(){if(S.phase!=='ready'||!H||S.club===13)return;const e=$('#lie');if(!e)return;const L=lie(S.lieS,S.club),dm=Math.round((1-L.m)*100),ae=Math.round((L.e-1)*100);
+ if(dm>0||ae>0){const tag=` · ${dm>0?'-'+dm+'% distance':''}${dm>0&&ae>0?', ':''}${ae>0?'+'+ae+'% wider miss':''}`;if(!e.textContent.includes(' · -')&&!e.textContent.includes(' · +'))e.textContent+=tag}}
+K17X.push(['hl','Highlights']);
+const k23A=pkAct;pkAct=function(a){if(a==='hl')return k23Menu();return k23A(a)};
+
+// p24: Career Story + Weekend Open (solo bracket vs AI)
+const K24={ch:[
+ {n:'The Local Muni',need:0,t:'You roll up to Pine Hollow Muni with a borrowed bag and a lot of confidence. The starter, Gus, hands you a scorecard and says, "Try not to hit the geese."',r:25,
+  ch:[['Laugh and promise to try',"Gus tips his cap. 'Good attitude, kid.' Crowd favourite: +fans.",'fans'],['Ask Gus for course tips','Gus whispers where the pin always hides. Tip noted.','tip']]},
+ {n:'A Rival Appears',need:2,t:'Dale "The Divot" Rourke has a matching glove and a mismatched ego. He bets you cannot break 90 with your bag still in one piece.',r:40,
+  ch:[['Take the bet','He shakes your hand too hard. Game on.','fans'],['Politely decline','Dale looks disappointed. You look calm. Mixed signals.','calm']]},
+ {n:'First Sponsor',need:5,t:'A local burger shack offers you free fries for life if you wear their visor. Your wardrobe has never been this exciting.',r:60,
+  ch:[['Sign the deal','You are now the face of Big Pete\'s Burgers.','fans'],['Hold out for better','Pete sulks. A bigger offer might come.','calm']]},
+ {n:'The Local Paper',need:8,t:'A reporter writes "Rising Star or Lucky Swinger?" You decide how to respond.',r:80,
+  ch:[['Let your clubs do the talking','Quiet confidence plays well.','calm'],['Give a spicy quote','The headline writes itself.','fans']]},
+ {n:'Rematch With Dale',need:12,t:'Dale is back with a new driver and the same ego. A crowd has gathered at the first tee.',r:120,
+  ch:[['Shake hands first','Sportsmanship wins hearts.','calm'],['Wave at the crowd','They love it. Dale does not.','fans']]},
+ {n:'Tour Invitation',need:18,t:'A letter arrives: a regional tour wants you in the field. Gus frames it behind the pro shop counter.',r:200,
+  ch:[['Accept, nervous but ready','Everyone has to start somewhere.','calm'],['Accept and announce it online','Fans are going wild.','fans']]},
+ {n:'Champion Of The Muni',need:26,t:'Pine Hollow throws you a party. Gus makes a speech. A goose attends. You are, officially, a golfer.',r:350,ch:[['Thank everyone','The credits roll. For now.','calm']]}],
+ LK:'fp_k24'};
+function k24St(){const s=LS.get(K24.LK,null)||{n:0,c:[],fans:0,calm:0,tip:0,rd:0,open:null};return s}
+function k24Save(s){LS.set(K24.LK,s)}
+function k24Menu(msg){const s=k24St(),cur=K24.ch[s.n],ok=cur&&s.rd>=cur.need,left=cur?Math.max(0,cur.need-s.rd):0;
+ let h=`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Career Story</h2></div>${msg?`<div class="card" style="margin:8px 0">${msg}</div>`:''}<div class="sm">Chapter ${Math.min(s.n+1,K24.ch.length)} of ${K24.ch.length} · Rounds played in story: ${s.rd} · Fans ${s.fans}</div>`;
+ if(!cur)h+='<div class="card" style="margin-top:10px"><b>The story is complete</b><div class="sm">You finished every chapter. Your choices made you a '+(s.fans>s.calm?'crowd favourite':'quiet professional')+'. New chapters can come later.</div></div>';
+ else if(ok)h+=`<div class="card" style="margin-top:10px"><b>${cur.n}</b><p class="sm">${cur.t}</p>${cur.ch.map((c,i)=>`<button class="mb primary" style="margin-top:6px;width:100%" data-pk="story:pick:${i}">${c[0]}</button>`).join('')}</div>`;
+ else h+=`<div class="card" style="margin-top:10px"><b>Next: ${cur.n}</b><div class="sm">Play ${left} more round${left==1?'':'s'} (any 3+ hole stroke round) to unlock it.</div></div>`;
+ if(s.c.length)h+='<div class="sm" style="margin-top:12px">Past chapters</div>'+s.c.map(x=>`<div class="card" style="margin-top:6px"><b>${esc(x.n)}</b><div class="sm">You chose: ${esc(x.a)}</div></div>`).join('');openMenu(h)}
+function k24Pick(i){const s=k24St(),cur=K24.ch[s.n];if(!cur||s.rd<cur.need)return k24Menu();const c=cur.ch[i];if(!c)return;s.c.push({n:cur.n,a:c[0]});if(c[2]==='fans')s.fans++;else if(c[2]==='calm')s.calm++;else s.tip++;s.n++;k24Save(s);
+ const P=prof();P.money=(P.money||0)+cur.r;LS.set('fp_career',P);try{k22XP&&k22XP(cur.r,0)}catch(e){}k24Menu(`${c[1]}<br><b>+${cur.r} coins</b>`)}
+// each qualifying finished round advances the story
+const k24ER=endRound;endRound=function(t){k24ER(t);try{const me=S.players&&S.players.find(p=>p.me);if(!me||!S.holes||S.holes.length<3||['range','party','moment','pputt'].includes(S.mode)||(S.daily&&S.daily.prac))return;
+ if(me.scores.slice(0,S.holes.length).some(v=>v==null)||S.k24r===S.rid)return;S.k24r=S.rid;
+ if(S.k24open){k24OpenDone(me);return}
+ const s=k24St();s.rd++;k24Save(s);const cur=K24.ch[s.n];if(cur&&s.rd===cur.need&&cur.need>0){const mb=$('#modal .mbox');if(mb){const d=document.createElement('div');d.className='card';d.style.margin='10px 0';d.innerHTML=`<b>📖 New story chapter</b><div class="sm">${esc(cur.n)} is ready in Career Story.</div>`;const act=mb.querySelector('.mact');act?mb.insertBefore(d,act):mb.appendChild(d);S.endHTML=mb.innerHTML}}}catch(e){console.error(e)}};
+// ---- Weekend Open: 8-player knockout vs AI, 9 holes per round
+const K24N=['Dale Rourke','Mia Okafor','Tomás Vega','Priya Nair','Jonas Keller','Lena Park','Ravi Shah','Sam Whitlock'];
+function k24OSt(){return k24St().open}
+function k24Open(msg){const s=k24St(),o=s.open,R=['Quarterfinal','Semifinal','Final'];
+ let h=`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Weekend Open</h2></div>${msg?`<div class="card" style="margin:8px 0">${msg}</div>`:''}<div class="sm">An 8-player knockout. Each match is 9 holes of stroke play against one rival. Lower total advances. Win the title for 300 coins. Entry is free, and gear and club upgrades are off here, so it is a fair fight.</div>`;
+ if(!o||o.done)h+=`<button class="mb primary hero" style="margin-top:12px;width:100%" data-pk="open:start">${o&&o.done?'Enter a new Open':'Enter the Weekend Open'}</button>`;
+ else h+=`<div class="card" style="margin-top:10px"><b>${R[o.r]}</b><div class="sm">You face ${esc(o.opp)} (${o.skill}). Beat their score over 9 holes.</div><button class="mb primary" style="margin-top:8px;width:100%" data-pk="open:play">Play the match</button></div>`;
+ if(o&&o.log.length)h+='<div class="sm" style="margin-top:12px">Results</div>'+o.log.map(l=>`<div class="card" style="margin-top:6px">${esc(l)}</div>`).join('');openMenu(h)}
+function k24Start(){const s=k24St(),names=K24N.slice().sort(()=>Math.random()-.5);s.open={r:0,names,opp:names[0],skill:'rating 3',lv:[.55,.7,.85],log:[],done:0,won:0};k24Save(s);k24Open()}
+function k24Play(){const s=k24St(),o=s.open;if(!o)return;o.opp=o.names[o.r];o.skill=['steady','sharp','a tour regular'][o.r];k24Save(s);
+ closeMenu&&closeMenu();S.mode='quick';S.daily=null;S.chal=null;S.ci=Math.floor(Math.random()*COURSES.length);S.holes=olHoles('9f');S.wx='sunny';S.opp=0;S.np=1;S.names=['You','P2','P3','P4'];S.k24open=1;ball.visible=true;startRound();K18.dirty=1}
+function k24OpenDone(me){const s=k24St(),o=s.open;if(!o||o.done)return;const n=S.holes.length,mine=me.scores.slice(0,n).reduce((a,b)=>a+b,0),par=S.pars.slice(0,n).reduce((a,b)=>a+b,0);
+ const lv=o.lv[o.r],opp=Math.round(par+(1.6-lv*1.2)*n/9*3+(Math.random()-.5)*5+ (o.r)*-.3),win=mine<=opp&&!(mine===opp&&Math.random()<.5);
+ o.log.push(`${['Quarterfinal','Semifinal','Final'][o.r]}: you ${mine} vs ${o.opp} ${opp} — ${win?'win':'loss'}`);let m='';
+ if(win){o.r++;if(o.r>=3){o.done=1;o.won=1;const P=prof();P.money=(P.money||0)+300;LS.set('fp_career',P);m='🏆 Weekend Open champion! +300 coins';try{k22XP(300,0)}catch(e){}const H2=LS.get('fp_k23hl',[]);H2.unshift({t:Date.now(),k:'Weekend Open title',c:'Weekend Open',h:n,sc:mine,par});LS.set('fp_k23hl',H2.slice(0,40))}else m=`You beat ${o.opp} and advance to the ${['','Semifinal','Final'][o.r]}.`}
+ else{o.done=1;m=`${o.opp} knocked you out. Enter again anytime.`}
+ k24Save(s);const mb=$('#modal .mbox');if(mb){const d=document.createElement('div');d.className='card';d.style.margin='10px 0';d.innerHTML=`<b>Weekend Open</b><div class="sm">${esc(o.log[o.log.length-1])}<br>${m}</div>`;const act=mb.querySelector('.mact');act?mb.insertBefore(d,act):mb.appendChild(d);S.endHTML=mb.innerHTML}}
+const k24SR=startRound;startRound=function(){if(!S.k24keep)S.k24open=S.k24open&&S.mode==='quick'?S.k24open:0;return k24SR.apply(this,arguments)};
+const k24H=home;home=function(){S.k24open=0;return k24H.apply(this,arguments)};
+const k24On=k18On;k18On=function(){return k24On()&&!S.k24open};
+K17X.push(['story','Career Story'],['open','Weekend Open']);
+const k24A=pkAct;pkAct=function(a){if(a==='story')return k24Menu();if(a.startsWith('story:pick:'))return k24Pick(+a.split(':')[2]);if(a==='open')return k24Open();if(a==='open:start')return k24Start();if(a==='open:play')return k24Play();return k24A(a)};
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
