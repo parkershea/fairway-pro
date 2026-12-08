@@ -3295,7 +3295,7 @@ const k15DS=pkDailyStart;pkDailyStart=function(){const d=pkDailyInfo(),A=LS.get(
  setTimeout(()=>{try{const m=S.daily.medals,f=v=>fmtPar(v-S.daily.par);banner(S.daily.theme.name,`Bronze ${f(m.bronze)} · Silver ${f(m.silver)} · Gold ${f(m.gold)} · ${S.daily.official?'Official attempt':'Practice replay'}`)}catch(e){}},900)};
 // HUD chip
 (function(){const d=document.createElement('div');d.id='k15med';d.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:12;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:4px 12px;font:600 12px Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap;display:none';document.body.appendChild(d)})();
-function k15Chip(){const d=document.getElementById('k15med');if(!d)return;if(!S.daily||!M.hidden||$('#hud').hidden){d.style.display='none';return}const m=S.daily.medals,f=v=>fmtPar(v-S.daily.par);d.style.display='block';d.textContent=`${S.daily.theme.name} · 🥉${f(m.bronze)} 🥈${f(m.silver)} 🥇${f(m.gold)} · ${S.daily.official?'👑 Official':'Practice'}`}
+function k15Chip(){const d=document.getElementById('k15med');if(!d)return;if(!S.daily||!M.hidden||$('#hud').hidden){d.style.display='none';return}if(S.daily.tl){d.style.display='block';d.textContent='Weekly Tour League · Week '+(S.daily.num+1)+' · holes '+(S.holes[0]+1)+' to '+(S.holes[S.holes.length-1]+1);return}const m=S.daily.medals,f=v=>fmtPar(v-S.daily.par);d.style.display='block';d.textContent=`${S.daily.theme.name} · 🥉${f(m.bronze)} 🥈${f(m.silver)} 🥇${f(m.gold)} · ${S.daily.official?'👑 Official':'Practice'}`}
 const k15UH=updHUD;updHUD=function(){k15UH.apply(this,arguments);try{k15Chip()}catch(e){}};
 const k15H=home;home=function(){k15H.apply(this,arguments);const d=document.getElementById('k15med');if(d)d.style.display='none'};
 // streak, rewards, week drop
@@ -3337,7 +3337,7 @@ document.getElementById('modal').addEventListener('click',e=>{const t=e.target.c
  const done=()=>{t.textContent='Copied!';toast('Score copied. Paste it in a chat.',2200)};
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x).then(done,()=>fb());else fb();
  function fb(){try{const a=document.createElement('textarea');a.value=x;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}catch(er){toast(x,6000)}}});
-const k15E=endRound;endRound=function(t){k15E(t);try{if(S.daily&&S.k15done!==S.rid){S.k15done=S.rid;k15Finish()}}catch(e){console.error(e)}};
+const k15E=endRound;endRound=function(t){k15E(t);try{if(S.daily&&!S.daily.tl&&S.k15done!==S.rid){S.k15done=S.rid;k15Finish()}}catch(e){console.error(e)}};
 // daily menu
 pkDailyMenu=function(){const d=pkDailyInfo(),R=LS.get('fp_dres',{}),dl=LS.get('fp_daily',{}),mine=dl[d.key],r=R[d.key]||{},ST=LS.get('fp_dstreak',{count:0,last:0,freeze:0,best:0}),today=k15dn(d.key),live=ST.last===today||ST.last===today-1||(ST.last===today-2&&ST.freeze>0)?ST.count:0,w=k15Week(),drop=k15Drop(w.idx),P=prof(),m=d.medals,f=v=>fmtPar(v-d.par);
  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],dows=[1,2,3,4,5,6,0];
@@ -3356,6 +3356,68 @@ pkDailyMenu=function(){const d=pkDailyInfo(),R=LS.get('fp_dres',{}),dl=LS.get('f
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${days.map((n,i)=>`<span class="bdg${dows[i]===d.dow?' on':''}" style="display:inline-block"><b>${n}</b><br><small>${esc(DTH[dows[i]].name)}</small></span>`).join('')}</div>
  <h3>Recent</h3>${hist.length?`<table class="pkt"><tr><th>Date</th><th>Medal</th><th>Official</th></tr>${hist.map(([k,v])=>`<tr><td>${k}</td><td>${DMEDAL[v.medal||'none']||'–'}</td><td>${v.official!=null?'👑 '+fmtPar(v.official):'–'}</td></tr>`).join('')}</table>`:'<p class="sm">No rounds yet.</p>'}`)};
 const k15A=pkAct;pkAct=function(a){if(a==='k15buy'){const P=prof(),ST=LS.get('fp_dstreak',{count:0,last:0,freeze:0,best:0});if(P.money>=150000){P.money-=150000;LS.set('fp_career',P);ST.freeze=(ST.freeze||0)+1;LS.set('fp_dstreak',ST);toast('Streak Freeze added',1800)}return pkDailyMenu()}return k15A(a)};
+
+// p16: Weekly Tour League (Firebase Realtime Database over REST, no accounts)
+const TLDB='https://fairway-pro-league-default-rtdb.firebaseio.com';
+const TLDIV=['Rookie','Pro','Tour','Championship'];
+const TLS={tab:'div',rows:null,err:'',busy:0,pay:null};
+function tlWeek(t){return Math.floor(((t||Date.now())-Date.UTC(2026,0,5))/(7*864e5))}
+function tlEnd(wk){return Date.UTC(2026,0,5)+(wk+1)*7*864e5}
+function tlCfg(wk){const R=mulberry(wk*7919+5);R();R();const ci=Math.floor(R()*NC),wx=['sunny','morning','overcast','windy','noon','dew','sunset'][Math.floor(R()*7)];return{wk,ci,wx,seed:wk*977+13}}
+function tlTag(){return olPid().slice(0,6).toUpperCase()}
+function tlLoad(){const wk=tlWeek();let st=LS.get('fp_tl',null);if(!st||st.wk!==wk)st={wk,s:Array(18).fill(null),div:(st&&st.div)||'Rookie'};if(!Array.isArray(st.s)||st.s.length!==18)st.s=Array(18).fill(null);return st}
+function tlSave(st){LS.set('fp_tl',st)}
+function tlEntry(st){const C=COURSES[tlCfg(st.wk).ci];let t=0,th=0;st.s.forEach((v,i)=>{if(v!=null){t+=v-C.pars[i];th++}});return{n:olName(),s:st.s.map(v=>v==null?'-':v).join(','),t,th,d:st.div,u:Date.now()}}
+async function tlPush(st){const e=tlEntry(st);const r=await fetch(`${TLDB}/league/${st.wk}/${olPid()}.json`,{method:'PUT',body:JSON.stringify(e)});if(!r.ok)throw new Error('push '+r.status);return e}
+async function tlFetch(wk){const r=await fetch(`${TLDB}/league/${wk}.json`);if(!r.ok)throw new Error('get '+r.status);const j=await r.json();return j?Object.entries(j).map(([pid,v])=>({pid,tag:pid.slice(0,6).toUpperCase(),n:v.n,t:v.t,th:v.th,d:v.d,u:v.u})):[]}
+function tlSort(a){return a.slice().sort((x,y)=>y.th===18&&x.th!==18?1:x.th===18&&y.th!==18?-1:x.t-y.t||y.th-x.th||x.u-y.u)}
+async function tlPayouts(){const wk=tlWeek(),cl=LS.get('fp_tlclaim',{}),me=olPid(),out=[];
+ for(let w=wk-1;w>=Math.max(0,wk-4);w--){if(cl[w])continue;let rows;try{rows=await tlFetch(w)}catch(e){return out}
+  cl[w]=1;const mine=rows.find(r=>r.pid===me);if(!mine||mine.th<18)continue;
+  const pool=tlSort(rows.filter(r=>r.d===mine.d&&r.th===18)),rank=pool.findIndex(r=>r.pid===me)+1;
+  let cash=1500,txt='Cut made',promo=false;if(rank===1){cash=25000;txt='Weekly Champion';promo=true}else if(rank<=3){cash=12000;txt=rank===2?'Silver podium':'Bronze podium'}else if(rank<=10){cash=5000;txt='Top 10'}
+  out.push({w,rank,cash,txt,promo,div:mine.d})}
+ LS.set('fp_tlclaim',cl);
+ if(out.length){const P=prof(),st=tlLoad();out.forEach(o=>{P.money=(P.money||0)+o.cash;if(o.promo){const i=TLDIV.indexOf(st.div);if(i>=0&&i<TLDIV.length-1)st.div=TLDIV[i+1];LS.set('fp_tlwins',(LS.get('fp_tlwins',0)||0)+1)}});LS.set('fp_career',P);tlSave(st)}
+ return out}
+function tlLeft(wk){const ms=Math.max(0,tlEnd(wk)-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d}d ${h}h left`:`${h}h ${Math.floor(ms%36e5/6e4)}m left`}
+function tlRows(){const rows=TLS.rows||[],st=tlLoad(),me=olPid(),fr=LS.get('fp_tlfr',[]);
+ let L=TLS.tab==='fr'?rows.filter(r=>r.pid===me||fr.includes(r.tag)):rows.filter(r=>r.d===st.div);L=tlSort(L).slice(0,30);
+ if(!L.length)return'<p class="sm">No scores yet this week. Be the first on the board.</p>';
+ return`<table class="pkt"><tr><th>#</th><th>Player</th><th>To par</th><th>Thru</th></tr>${L.map((r,i)=>`<tr${r.pid===me?' style="font-weight:800;color:#e8c35a"':''}><td>${i+1}</td><td>${esc(r.n)}${r.th===18?' ✓':''}</td><td>${fmtPar(r.t)}</td><td>${r.th===18?'F':r.th}</td></tr>`).join('')}</table>`}
+async function tlMenu(){const wk=tlWeek(),cfg=tlCfg(wk),C=COURSES[cfg.ci],st=tlLoad(),done=st.s.filter(v=>v!=null).length;tlSave(st);
+ const draw=()=>{const fr=LS.get('fp_tlfr',[]),w=LS.get('fp_tlwins',0)||0;
+  openMenu(`<div class="hdr"><button class="back" data-pk="online" aria-label="Back">‹</button><h2>Weekly Tour League</h2></div>
+  ${TLS.pay&&TLS.pay.length?TLS.pay.map(o=>`<div class="card" style="border-color:#e8c35a"><div class="big">${o.txt}: +${money(o.cash)}</div><div class="sm">Week ${o.w+1} · finished ${o.rank?'#'+o.rank:''} in ${o.div}${o.promo?' · promoted a division!':''}</div></div>`).join(''):''}
+  <div class="card"><div class="sm">Week ${wk+1} · ${tlLeft(wk)} · ${st.div} division${w?` · ${w} weekly title${w>1?'s':''}`:''}</div><div class="big">${esc(C.name)}</div>
+  <div class="sm">18 holes · ${WX[cfg.wx].n} · same wind and pins for everyone. Play at your own pace; every hole updates the board. No mulligans, each hole counts once.</div>
+  <div style="margin:8px 0"><b>${done===18?'Round complete':'Your round: thru '+done+' of 18'}</b>${done?` · ${fmtPar(tlEntry(st).t)}`:''}</div>
+  ${done<18?`<div class="mbtns"><button class="mb primary" data-pk="tl:p:3"><div class="h">Play next 3 holes</div></button><button class="mb" data-pk="tl:p:9"><div class="h">Play next 9</div></button><button class="mb" data-pk="tl:p:18"><div class="h">Play all remaining</div></button></div>`:''}</div>
+  <div class="lktabs"><button class="${TLS.tab==='div'?'on':''}" data-pk="tl:tab:div">Standings · ${st.div}</button><button class="${TLS.tab==='fr'?'on':''}" data-pk="tl:tab:fr">Friends only</button><button data-pk="tl:ref">Refresh</button></div>
+  ${TLS.err?`<p style="color:#ff8a7a;font-weight:700">${esc(TLS.err)}</p>`:''}${TLS.busy?'<p class="sm">Loading…</p>':tlRows()}
+  <h3>Friends</h3><p class="sm">Your friend tag: <b style="letter-spacing:.2em;font-size:18px">${tlTag()}</b>. Share it. ${fr.length?'Following: '+fr.map(esc).join(', ')+'.':''}</p>
+  <div class="names"><input id="tlfr" maxlength="6" placeholder="FRIEND TAG" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></div><div class="mbtns" style="margin-top:8px"><button class="mb" data-pk="tl:add"><div class="h">Add friend</div></button></div>
+  <p class="sm">Prizes are paid the next time you open this screen after the week ends (18 holes finished): 1st $25,000 and promotion, 2nd-3rd $12,000, top 10 $5,000, finishing $1,500.</p>`)};
+ TLS.busy=1;TLS.err='';draw();
+ try{TLS.pay=await tlPayouts();if(done>0&&LS.get('fp_tlsync',0)!==done)await tlPush(st).then(()=>LS.set('fp_tlsync',done));TLS.rows=await tlFetch(wk)}
+ catch(e){TLS.err='Could not reach the league. Tour League works on the GitHub version of the game (bit.ly/PlayFairwayPro).'}
+ TLS.busy=0;if(M.querySelector('.lktabs'))draw()}
+function tlStart(n){const st=tlLoad(),first=st.s.findIndex(v=>v==null);if(first<0){toast('You have finished this week',2000);return}
+ const cfg=tlCfg(st.wk),C=COURSES[cfg.ci],holes=[];for(let i=first;i<Math.min(18,first+n);i++)holes.push(i);
+ S.mode='quick';S.daily={key:'tl'+st.wk,seed:cfg.seed,ci:cfg.ci,holes,wx:cfg.wx,par:holes.reduce((a,h)=>a+C.pars[h],0),goal:-999,medals:{bronze:-999,silver:-999,gold:-999},theme:{name:'Tour League'},clubs:null,fast:false,windR:null,eagleBonus:0,mult:1,num:st.wk,dow:0,tl:1,official:true,attempt:1};
+ S.ci=cfg.ci;S.holes=holes;S.wx=cfg.wx;S.opp=1;S.names=SU.names;S.np=1;ball.visible=true;startRound();
+ setTimeout(()=>{try{banner('Weekly Tour League','Holes '+(holes[0]+1)+' to '+(holes[holes.length-1]+1)+' of 18')}catch(e){}},900)}
+const k16NW=newWind;newWind=function(R){k16NW(R);if(S.daily&&S.daily.tl){const h=S.holes[S.k],r=mulberry(S.daily.seed*131+h*7+3),w=WX[WXK].wind,mph=w[0]+r()*(w[1]-w[0]),a=r()*Math.PI*2,ms=mph*.447;S.wind={x:Math.sin(a)*ms,z:Math.cos(a)*ms,mph}}};
+const k16CH=commitHole;commitHole=function(p,sc){k16CH(p,sc);try{if(S.daily&&S.daily.tl&&p&&p.me){const st=tlLoad(),h=S.holes[S.k];if(st.s[h]==null){st.s[h]=sc;tlSave(st);tlPush(st).then(()=>LS.set('fp_tlsync',st.s.filter(v=>v!=null).length)).catch(()=>{});setTimeout(()=>toast('Tour League: thru '+st.s.filter(v=>v!=null).length,2200),1500)}}}catch(e){}};
+const k16OM=olMenu;olMenu=function(){k16OM.apply(this,arguments);try{const b=M.querySelector('.mbtns');if(b&&!b.querySelector('[data-pk="tl"]'))b.insertAdjacentHTML('afterbegin','<button class="mb primary" data-pk="tl"><div class="h">Weekly Tour League</div><div class="d">A new 18-hole tournament every Monday. Play at your own pace, climb divisions, win prize money</div></button>')}catch(e){}};
+const k16A=pkAct;pkAct=function(a){if(typeof a==='string'&&(a==='tl'||a.startsWith('tl:'))){const[,k,v]=a.split(':');
+  if(a==='tl'){TLS.tab='div';return tlMenu()}
+  if(k==='p')return tlStart(+v);
+  if(k==='tab'){TLS.tab=v;return tlMenu()}
+  if(k==='ref')return tlMenu();
+  if(k==='add'){const i=M.querySelector('#tlfr'),t=(i?i.value:'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(t.length===6&&t!==tlTag()){const f=LS.get('fp_tlfr',[]);if(!f.includes(t)){f.push(t);LS.set('fp_tlfr',f.slice(-30))}TLS.tab='fr'}return tlMenu()}
+  return}
+ return k16A(a)};
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
