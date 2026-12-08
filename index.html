@@ -3295,7 +3295,7 @@ const k15DS=pkDailyStart;pkDailyStart=function(){const d=pkDailyInfo(),A=LS.get(
  setTimeout(()=>{try{const m=S.daily.medals,f=v=>fmtPar(v-S.daily.par);banner(S.daily.theme.name,`Bronze ${f(m.bronze)} · Silver ${f(m.silver)} · Gold ${f(m.gold)} · ${S.daily.official?'Official attempt':'Practice replay'}`)}catch(e){}},900)};
 // HUD chip
 (function(){const d=document.createElement('div');d.id='k15med';d.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:12;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:4px 12px;font:600 12px Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap;display:none';document.body.appendChild(d)})();
-function k15Chip(){const d=document.getElementById('k15med');if(!d)return;if(!S.daily||!M.hidden||$('#hud').hidden){d.style.display='none';return}if(S.daily.tl){d.style.display='block';d.textContent='Weekly Tour League · Week '+(S.daily.num+1)+' · holes '+(S.holes[0]+1)+' to '+(S.holes[S.holes.length-1]+1);return}const m=S.daily.medals,f=v=>fmtPar(v-S.daily.par);d.style.display='block';d.textContent=`${S.daily.theme.name} · 🥉${f(m.bronze)} 🥈${f(m.silver)} 🥇${f(m.gold)} · ${S.daily.official?'👑 Official':'Practice'}`}
+function k15Chip(){const d=document.getElementById('k15med');if(!d)return;if(!S.daily||!M.hidden||$('#hud').hidden){d.style.display='none';return}if(S.daily.tl){d.style.display='block';d.textContent='Weekly Tour League · '+(S.daily.prac?'Practice':['Round 1','Round 2','Final round'][S.daily.rd])+' · holes '+(S.holes[0]+1)+' to '+(S.holes[S.holes.length-1]+1);return}const m=S.daily.medals,f=v=>fmtPar(v-S.daily.par);d.style.display='block';d.textContent=`${S.daily.theme.name} · 🥉${f(m.bronze)} 🥈${f(m.silver)} 🥇${f(m.gold)} · ${S.daily.official?'👑 Official':'Practice'}`}
 const k15UH=updHUD;updHUD=function(){k15UH.apply(this,arguments);try{k15Chip()}catch(e){}};
 const k15H=home;home=function(){k15H.apply(this,arguments);const d=document.getElementById('k15med');if(d)d.style.display='none'};
 // streak, rewards, week drop
@@ -3319,7 +3319,7 @@ function k15Finish(){const d=S.daily,me=S.players.find(p=>p.me);if(!d||!me)retur
  const pct=hist.length>=3&&d.official?Math.round(better/hist.length*100):null;
  let bi=0,bd=99;for(let i=0;i<n;i++){const df=me.scores[i]-S.pars[i];if(df<bd){bd=df;bi=i}}
  const grid=S.holes.map((h,i)=>{const df=me.scores[i]-S.pars[i];return df<=-2?'🟦':df===-1?'🟩':df===0?'🟨':df===1?'🟧':'🟥'}).join('');
- const share=`⛳ Fairway Pro Daily #${d.num} (${d.theme.name}): ${fmtPar(rel)} ${DMEDAL[medal]} ${grid}\nhttps://bit.ly/Fairwaypro`.replace('  ',' ');
+ const share=`⛳ Fairway Pro Daily #${d.num} (${d.theme.name}): ${fmtPar(rel)} ${DMEDAL[medal]} ${grid}\nhttps://bit.ly/PlayFairwayPro`.replace('  ',' ');
  K15.share=share;
  const mb=$('#modal .mbox');if(!mb)return;const act=mb.querySelector('.mact');
  const html=`<div id="k15rc" style="margin:12px 0;padding:12px 14px;border-radius:14px;background:rgba(232,195,90,.12);border:1px solid rgba(232,195,90,.45)">
@@ -3361,55 +3361,84 @@ const k15A=pkAct;pkAct=function(a){if(a==='k15buy'){const P=prof(),ST=LS.get('fp
 const TLDB='https://fairway-pro-league-default-rtdb.firebaseio.com';
 const TLDIV=['Rookie','Pro','Tour','Championship'];
 const TLS={tab:'div',rows:null,err:'',busy:0,pay:null};
-function tlWeek(t){return Math.floor(((t||Date.now())-Date.UTC(2026,0,5))/(7*864e5))}
-function tlEnd(wk){return Date.UTC(2026,0,5)+(wk+1)*7*864e5}
-function tlCfg(wk){const R=mulberry(wk*7919+5);R();R();const ci=Math.floor(R()*NC),wx=['sunny','morning','overcast','windy','noon','dew','sunset'][Math.floor(R()*7)];return{wk,ci,wx,seed:wk*977+13}}
+const TLWS=Date.UTC(2026,0,3,5),TLDAY=864e5,TLN=['Practice','Practice','Practice','Round 1','Round 2','Cut day','Final round'];
+function tlWeek(t){return Math.floor(((t||Date.now())-TLWS)/(7*TLDAY))}
+function tlEnd(wk){return TLWS+(wk+1)*7*TLDAY}
+function tlPh(t){t=t||Date.now();const wk=tlWeek(t),d=Math.floor((t-TLWS-wk*7*TLDAY)/TLDAY);return{wk,d,k:d<3?'prac':d===5?'off':'rd',r:d===3?0:d===4?1:d===6?2:-1,name:TLN[d],next:TLWS+wk*7*TLDAY+(d+1)*TLDAY}}
+function tlIn(ms){ms=Math.max(0,ms);const d=Math.floor(ms/TLDAY),h=Math.floor(ms%TLDAY/36e5);return d?`${d}d ${h}h`:`${h}h ${Math.floor(ms%36e5/6e4)}m`}
+function tlCfg(wk){const R=mulberry(wk*7919+5);R();R();const ci=Math.floor(R()*NC),wl=['sunny','morning','overcast','windy','noon','dew','sunset'],wx=wl[Math.floor(R()*7)],wxr=[wx,wl[Math.floor(R()*7)],wl[Math.floor(R()*7)]];return{wk,ci,wx,wxr,seed:wk*977+13}}
 function tlTag(){return olPid().slice(0,6).toUpperCase()}
-function tlLoad(){const wk=tlWeek();let st=LS.get('fp_tl',null);if(!st||st.wk!==wk)st={wk,s:Array(18).fill(null),div:(st&&st.div)||'Rookie'};if(!Array.isArray(st.s)||st.s.length!==18)st.s=Array(18).fill(null);return st}
+function tlBlank(){return[0,1,2].map(()=>Array(18).fill(null))}
+function tlLoad(){const wk=tlWeek();let st=LS.get('fp_tl',null);if(!st||st.wk!==wk||!Array.isArray(st.r))st={wk,r:tlBlank(),pp:0,div:(st&&st.div)||'Rookie'};st.r=[0,1,2].map(i=>Array.isArray(st.r[i])&&st.r[i].length===18?st.r[i]:Array(18).fill(null));if(typeof st.pp!=='number')st.pp=0;return st}
 function tlSave(st){LS.set('fp_tl',st)}
-function tlEntry(st){const C=COURSES[tlCfg(st.wk).ci];let t=0,th=0;st.s.forEach((v,i)=>{if(v!=null){t+=v-C.pars[i];th++}});return{n:olName(),s:st.s.map(v=>v==null?'-':v).join(','),t,th,d:st.div,u:Date.now()}}
+function tlPlayed(st){return st.r.reduce((a,r)=>a+r.filter(v=>v!=null).length,0)}
+function tlCh(v){return v==null?'-':v>35?'z':v.toString(36)}
+function tlParse(s){s=String(s||'');if(s.includes(','))return[s.split(',').map(x=>x==='-'?null:+x)];return s.split('|').map(p=>Array.from(p).map(c=>c==='-'?null:parseInt(c,36)))}
+function tlStat(r,pars){const rd=tlParse(r.s).slice(0,3);while(rd.length<3)rd.push([]);const o=rd.map(a=>{let n=0,t=0;a.forEach((v,i)=>{if(v!=null&&i<18){n++;t+=v-pars[i]}});return{n,c:n===18,t}});return{rd:o,t:o[0].t+o[1].t+o[2].t,n:o[0].n+o[1].n+o[2].n}}
+function tlEntry(st){const pars=COURSES[tlCfg(st.wk).ci].pars;let t=0;st.r.forEach(a=>a.forEach((v,i)=>{if(v!=null)t+=v-pars[i]}));let lr=-1;st.r.forEach((a,i)=>{if(a.some(v=>v!=null))lr=i});const th=lr<0?0:st.r[lr].filter(v=>v!=null).length;return{n:olName(),s:st.r.map(a=>a.map(tlCh).join('')).join('|'),t,th,d:st.div,u:Date.now()}}
 async function tlPush(st){const e=tlEntry(st);const r=await fetch(`${TLDB}/league/${st.wk}/${olPid()}.json`,{method:'PUT',body:JSON.stringify(e)});if(!r.ok)throw new Error('push '+r.status);return e}
-async function tlFetch(wk){const r=await fetch(`${TLDB}/league/${wk}.json`);if(!r.ok)throw new Error('get '+r.status);const j=await r.json();return j?Object.entries(j).map(([pid,v])=>({pid,tag:pid.slice(0,6).toUpperCase(),n:v.n,t:v.t,th:v.th,d:v.d,u:v.u})):[]}
-function tlSort(a){return a.slice().sort((x,y)=>y.th===18&&x.th!==18?1:x.th===18&&y.th!==18?-1:x.t-y.t||y.th-x.th||x.u-y.u)}
+async function tlFetch(wk){const r=await fetch(`${TLDB}/league/${wk}.json`);if(!r.ok)throw new Error('get '+r.status);const j=await r.json();return j?Object.entries(j).map(([pid,v])=>({pid,tag:pid.slice(0,6).toUpperCase(),n:v.n,s:v.s,t:v.t,th:v.th,d:v.d,u:v.u})):[]}
+function tlCut(rows,pars,div){const el=rows.filter(r=>r.d===div).map(r=>({pid:r.pid,x:tlStat(r,pars)})).filter(o=>o.x.rd[0].c&&o.x.rd[1].c).map(o=>({pid:o.pid,v:o.x.rd[0].t+o.x.rd[1].t})).sort((a,b)=>a.v-b.v);
+ const n=el.length,keep=n?Math.max(Math.min(n,10),Math.ceil(n/2)):0,line=n?el[keep-1].v:null;return{line,n,made:new Set(el.filter(o=>o.v<=line).map(o=>o.pid))}}
+function tlSort(rows,pars,cd){const C={};if(cd)[...new Set(rows.map(r=>r.d))].forEach(d=>{C[d]=tlCut(rows,pars,d)});
+ const D=rows.map(r=>({r,x:tlStat(r,pars)}));D.forEach(o=>{o.r.x=o.x;o.r.cut=!!cd&&!C[o.r.d].made.has(o.r.pid);o.r.line=cd?C[o.r.d].line:null});
+ D.sort((a,b)=>(a.r.cut-b.r.cut)||a.x.t-b.x.t||b.x.n-a.x.n||a.r.u-b.r.u);return D.map(o=>o.r)}
 async function tlPayouts(){const wk=tlWeek(),cl=LS.get('fp_tlclaim',{}),me=olPid(),out=[];
  for(let w=wk-1;w>=Math.max(0,wk-4);w--){if(cl[w])continue;let rows;try{rows=await tlFetch(w)}catch(e){return out}
-  cl[w]=1;const mine=rows.find(r=>r.pid===me);if(!mine||mine.th<18)continue;
-  const pool=tlSort(rows.filter(r=>r.d===mine.d&&r.th===18)),rank=pool.findIndex(r=>r.pid===me)+1;
-  let cash=1500,txt='Cut made',promo=false;if(rank===1){cash=25000;txt='Weekly Champion';promo=true}else if(rank<=3){cash=12000;txt=rank===2?'Silver podium':'Bronze podium'}else if(rank<=10){cash=5000;txt='Top 10'}
+  cl[w]=1;const pars=COURSES[tlCfg(w).ci].pars,m0=rows.find(r=>r.pid===me);if(!m0)continue;
+  const L=tlSort(rows.filter(r=>r.d===m0.d),pars,true),mine=L.find(r=>r.pid===me),x=mine.x;if(!(x.rd[0].c&&x.rd[1].c))continue;
+  let cash=500,txt='Missed the cut',promo=false,rank=0;
+  if(!mine.cut){if(!x.rd[2].c){cash=750;txt='Made the cut'}else{const pool=L.filter(r=>!r.cut&&r.x.rd[2].c);rank=pool.findIndex(r=>r.pid===me)+1;cash=1500;txt='Finished';
+   if(rank===1){cash=25000;txt='Weekly Champion';promo=true}else if(rank<=3){cash=12000;txt=rank===2?'Silver podium':'Bronze podium'}else if(rank<=10){cash=5000;txt='Top 10'}}}
   out.push({w,rank,cash,txt,promo,div:mine.d})}
  LS.set('fp_tlclaim',cl);
  if(out.length){const P=prof(),st=tlLoad();out.forEach(o=>{P.money=(P.money||0)+o.cash;if(o.promo){const i=TLDIV.indexOf(st.div);if(i>=0&&i<TLDIV.length-1)st.div=TLDIV[i+1];LS.set('fp_tlwins',(LS.get('fp_tlwins',0)||0)+1)}});LS.set('fp_career',P);tlSave(st)}
  return out}
-function tlLeft(wk){const ms=Math.max(0,tlEnd(wk)-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d}d ${h}h left`:`${h}h ${Math.floor(ms%36e5/6e4)}m left`}
-function tlRows(){const rows=TLS.rows||[],st=tlLoad(),me=olPid(),fr=LS.get('fp_tlfr',[]);
- let L=TLS.tab==='fr'?rows.filter(r=>r.pid===me||fr.includes(r.tag)):rows.filter(r=>r.d===st.div);L=tlSort(L).slice(0,30);
+function tlThru(r){if(r.cut)return'CUT';const x=r.x;let lr=-1;x.rd.forEach((o,i)=>{if(o.n)lr=i});if(lr<0)return'-';if(lr===2&&x.rd[2].c)return'F';return'R'+(lr+1)+' '+(x.rd[lr].c?'F':x.rd[lr].n)}
+function tlRows(){const rows=TLS.rows||[],st=tlLoad(),me=olPid(),fr=LS.get('fp_tlfr',[]),ph=tlPh(),pars=COURSES[tlCfg(ph.wk).ci].pars,cd=ph.d>=5;
+ let L=tlSort(rows,pars,cd);L=TLS.tab==='fr'?L.filter(r=>r.pid===me||fr.includes(r.tag)):L.filter(r=>r.d===st.div);L=L.slice(0,30);
  if(!L.length)return'<p class="sm">No scores yet this week. Be the first on the board.</p>';
- return`<table class="pkt"><tr><th>#</th><th>Player</th><th>To par</th><th>Thru</th></tr>${L.map((r,i)=>`<tr${r.pid===me?' style="font-weight:800;color:#e8c35a"':''}><td>${i+1}</td><td>${esc(r.n)}${r.th===18?' ✓':''}</td><td>${fmtPar(r.t)}</td><td>${r.th===18?'F':r.th}</td></tr>`).join('')}</table>`}
-async function tlMenu(){const wk=tlWeek(),cfg=tlCfg(wk),C=COURSES[cfg.ci],st=tlLoad(),done=st.s.filter(v=>v!=null).length;tlSave(st);
- const draw=()=>{const fr=LS.get('fp_tlfr',[]),w=LS.get('fp_tlwins',0)||0;
+ let h='',cutShown=false;L.forEach((r,i)=>{if(cd&&r.cut&&!cutShown&&i>0){cutShown=true;h+=`<tr><td colspan="5" class="sm" style="text-align:center;color:#ff8a7a">Cut line ${r.line==null?'':fmtPar(r.line)} after 36 holes</td></tr>`}
+  h+=`<tr${r.pid===me?' style="font-weight:800;color:#e8c35a"':''}><td>${i+1}</td><td>${esc(r.n)}</td><td>${fmtPar(r.x.t)}</td><td>${r.x.rd.filter(o=>o.n).map(o=>o.c?fmtPar(o.t):'…').join(' ')}</td><td>${tlThru(r)}</td></tr>`});
+ return`<table class="pkt"><tr><th>#</th><th>Player</th><th>To par</th><th>Rounds</th><th>Thru</th></tr>${h}</table>`}
+function tlMine(){const rows=TLS.rows;if(!rows)return null;const me=olPid(),ph=tlPh(),pars=COURSES[tlCfg(ph.wk).ci].pars,m=rows.find(r=>r.pid===me);if(!m)return{played:false,made:false,line:null};const c=tlCut(rows,pars,m.d),x=tlStat(m,pars);return{played:x.rd[0].c&&x.rd[1].c,made:c.made.has(me),line:c.line,tot:x.rd[0].t+x.rd[1].t}}
+async function tlMenu(){const st0=tlLoad();tlSave(st0);
+ const draw=()=>{const ph=tlPh(),wk=ph.wk,cfg=tlCfg(wk),C=COURSES[cfg.ci],st=tlLoad(),fr=LS.get('fp_tlfr',[]),w=LS.get('fp_tlwins',0)||0,mi=ph.d>=5?tlMine():null;
+  const strip=['Sat-Mon Practice','Tue Round 1','Wed Round 2','Thu Cut','Fri Final'],cur=ph.d<3?0:ph.d-2;
+  let body='',btn=(n,rem)=>`<div class="mbtns"><button class="mb primary" data-pk="tl:p:3"><div class="h">Play next 3 holes</div></button><button class="mb" data-pk="tl:p:9"><div class="h">Play next 9</div></button><button class="mb" data-pk="tl:p:18"><div class="h">Play all remaining</div></button></div>`;
+  if(ph.k==='prac'){body=`<div class="sm">Practice day. These rounds do not count and are not posted. Round 1 conditions, so you can scout the pins and wind. Round 1 opens in ${tlIn(TLWS+wk*7*TLDAY+3*TLDAY-Date.now())}.</div><div style="margin:8px 0"><b>Practice: next hole ${st.pp+1}</b></div>${btn()}`}
+  else if(ph.k==='rd'){const a=st.r[ph.r],done=a.filter(v=>v!=null).length,fin=ph.r===2;
+   let blocked='';if(fin){if(!TLS.rows)blocked='Loading the cut…';else{const m=tlMine();if(!m||!m.played)blocked='The final round is only for players who finished Rounds 1 and 2.';else if(!m.made)blocked=`You missed the cut (cut line ${fmtPar(m.line)}, you were ${fmtPar(m.tot)}).`}}
+   body=`<div class="sm">${ph.name} · closes in ${tlIn(ph.next-Date.now())}. ${fin?'Only players who made the cut. ':''}Same wind and pins for everyone. Play at your own pace. No mulligans, each hole counts once.</div><div style="margin:8px 0"><b>${done===18?ph.name+' complete':ph.name+': thru '+done+' of 18'}</b>${done?` · ${fmtPar(a.reduce((t,v,i)=>v==null?t:t+v-C.pars[i],0))}`:''}</div>${blocked?`<p style="color:#ff8a7a;font-weight:700">${blocked}</p>`:done<18?btn():''}`}
+  else{const m=mi;body=`<div class="sm">Cut day. No rounds today. The final round opens Friday.</div><div style="margin:8px 0"><b>${!m?'Checking the cut…':!m.played?'You did not finish both rounds, so you are out.':m.made?'You made the cut at '+fmtPar(m.tot)+' (line '+fmtPar(m.line)+'). Final round opens Friday.':'You missed the cut: '+fmtPar(m.tot)+' vs line '+fmtPar(m.line)+'.'}</b></div>`}
   openMenu(`<div class="hdr"><button class="back" data-pk="online" aria-label="Back">‹</button><h2>Weekly Tour League</h2></div>
-  ${TLS.pay&&TLS.pay.length?TLS.pay.map(o=>`<div class="card" style="border-color:#e8c35a"><div class="big">${o.txt}: +${money(o.cash)}</div><div class="sm">Week ${o.w+1} · finished ${o.rank?'#'+o.rank:''} in ${o.div}${o.promo?' · promoted a division!':''}</div></div>`).join(''):''}
-  <div class="card"><div class="sm">Week ${wk+1} · ${tlLeft(wk)} · ${st.div} division${w?` · ${w} weekly title${w>1?'s':''}`:''}</div><div class="big">${esc(C.name)}</div>
-  <div class="sm">18 holes · ${WX[cfg.wx].n} · same wind and pins for everyone. Play at your own pace; every hole updates the board. No mulligans, each hole counts once.</div>
-  <div style="margin:8px 0"><b>${done===18?'Round complete':'Your round: thru '+done+' of 18'}</b>${done?` · ${fmtPar(tlEntry(st).t)}`:''}</div>
-  ${done<18?`<div class="mbtns"><button class="mb primary" data-pk="tl:p:3"><div class="h">Play next 3 holes</div></button><button class="mb" data-pk="tl:p:9"><div class="h">Play next 9</div></button><button class="mb" data-pk="tl:p:18"><div class="h">Play all remaining</div></button></div>`:''}</div>
+  ${TLS.pay&&TLS.pay.length?TLS.pay.map(o=>`<div class="card" style="border-color:#e8c35a"><div class="big">${o.txt}: +${money(o.cash)}</div><div class="sm">Week ${o.w+1} · ${o.rank?'finished #'+o.rank+' in ':'in '}${o.div}${o.promo?' · promoted a division!':''}</div></div>`).join(''):''}
+  <div class="card"><div class="sm">Week ${wk+1} · ${st.div} division${w?` · ${w} weekly title${w>1?'s':''}`:''}</div><div class="big">${esc(C.name)}</div>
+  <div class="sm" style="margin:4px 0">${strip.map((t,i)=>i===cur?`<b style="color:#e8c35a">${t}</b>`:t).join(' · ')}</div>${body}</div>
   <div class="lktabs"><button class="${TLS.tab==='div'?'on':''}" data-pk="tl:tab:div">Standings · ${st.div}</button><button class="${TLS.tab==='fr'?'on':''}" data-pk="tl:tab:fr">Friends only</button><button data-pk="tl:ref">Refresh</button></div>
   ${TLS.err?`<p style="color:#ff8a7a;font-weight:700">${esc(TLS.err)}</p>`:''}${TLS.busy?'<p class="sm">Loading…</p>':tlRows()}
   <h3>Friends</h3><p class="sm">Your friend tag: <b style="letter-spacing:.2em;font-size:18px">${tlTag()}</b>. Share it. ${fr.length?'Following: '+fr.map(esc).join(', ')+'.':''}</p>
   <div class="names"><input id="tlfr" maxlength="6" placeholder="FRIEND TAG" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></div><div class="mbtns" style="margin-top:8px"><button class="mb" data-pk="tl:add"><div class="h">Add friend</div></button></div>
-  <p class="sm">Prizes are paid the next time you open this screen after the week ends (18 holes finished): 1st $25,000 and promotion, 2nd-3rd $12,000, top 10 $5,000, finishing $1,500.</p>`)};
+  <p class="sm">Format: practice Sat-Mon, Round 1 Tue, Round 2 Wed, cut to the top half of your division (at least 10) after 36 holes, final round Fri. Days run on Eastern time. Prizes are paid the next time you open this screen after the week ends: 1st $25,000 and promotion, 2nd-3rd $12,000, top 10 $5,000, finishing $1,500, made the cut $750, missed the cut after 36 holes $500.</p>`)};
  TLS.busy=1;TLS.err='';draw();
- try{TLS.pay=await tlPayouts();if(done>0&&LS.get('fp_tlsync',0)!==done)await tlPush(st).then(()=>LS.set('fp_tlsync',done));TLS.rows=await tlFetch(wk)}
+ try{TLS.pay=await tlPayouts();const st=tlLoad(),pl=tlPlayed(st),key=st.wk+':'+pl;if(pl>0&&LS.get('fp_tlsync','')!==key)await tlPush(st).then(()=>LS.set('fp_tlsync',key));TLS.rows=await tlFetch(tlWeek())}
  catch(e){TLS.err='Could not reach the league. Tour League works on the GitHub version of the game (bit.ly/PlayFairwayPro).'}
  TLS.busy=0;if(M.querySelector('.lktabs'))draw()}
-function tlStart(n){const st=tlLoad(),first=st.s.findIndex(v=>v==null);if(first<0){toast('You have finished this week',2000);return}
- const cfg=tlCfg(st.wk),C=COURSES[cfg.ci],holes=[];for(let i=first;i<Math.min(18,first+n);i++)holes.push(i);
- S.mode='quick';S.daily={key:'tl'+st.wk,seed:cfg.seed,ci:cfg.ci,holes,wx:cfg.wx,par:holes.reduce((a,h)=>a+C.pars[h],0),goal:-999,medals:{bronze:-999,silver:-999,gold:-999},theme:{name:'Tour League'},clubs:null,fast:false,windR:null,eagleBonus:0,mult:1,num:st.wk,dow:0,tl:1,official:true,attempt:1};
- S.ci=cfg.ci;S.holes=holes;S.wx=cfg.wx;S.opp=1;S.names=SU.names;S.np=1;ball.visible=true;startRound();
- setTimeout(()=>{try{banner('Weekly Tour League','Holes '+(holes[0]+1)+' to '+(holes[holes.length-1]+1)+' of 18')}catch(e){}},900)}
+function tlStart(n){const st=tlLoad(),ph=tlPh(),cfg=tlCfg(st.wk),C=COURSES[cfg.ci];
+ if(ph.k==='off'){toast('No round today. The final round opens Friday.',2500);return}
+ const prac=ph.k==='prac',rd=prac?0:ph.r;let first;
+ if(prac){first=st.pp>=18?0:st.pp}else{first=st.r[rd].findIndex(v=>v==null);if(first<0){toast('You have finished '+ph.name,2200);return}
+  if(rd===2){const m=tlMine();if(!m||!m.played||!m.made){toast('The final round is only for players who made the cut.',2800);return}}}
+ const holes=[];for(let i=first;i<Math.min(18,first+n);i++)holes.push(i);
+ S.mode='quick';S.daily={key:'tl'+st.wk+'r'+rd,seed:cfg.seed+rd*1013,ci:cfg.ci,holes,wx:cfg.wxr[rd],par:holes.reduce((a,h)=>a+C.pars[h],0),goal:-999,medals:{bronze:-999,silver:-999,gold:-999},theme:{name:'Tour League'},clubs:null,fast:false,windR:null,eagleBonus:0,mult:1,num:st.wk,dow:0,tl:1,rd,prac:prac?1:0,official:true,attempt:1};
+ S.ci=cfg.ci;S.holes=holes;S.wx=cfg.wxr[rd];S.opp=1;S.names=SU.names;S.np=1;ball.visible=true;startRound();
+ setTimeout(()=>{try{banner('Weekly Tour League',(prac?'Practice':ph.name)+' · holes '+(holes[0]+1)+' to '+(holes[holes.length-1]+1))}catch(e){}},900)}
 const k16NW=newWind;newWind=function(R){k16NW(R);if(S.daily&&S.daily.tl){const h=S.holes[S.k],r=mulberry(S.daily.seed*131+h*7+3),w=WX[WXK].wind,mph=w[0]+r()*(w[1]-w[0]),a=r()*Math.PI*2,ms=mph*.447;S.wind={x:Math.sin(a)*ms,z:Math.cos(a)*ms,mph}}};
-const k16CH=commitHole;commitHole=function(p,sc){k16CH(p,sc);try{if(S.daily&&S.daily.tl&&p&&p.me){const st=tlLoad(),h=S.holes[S.k];if(st.s[h]==null){st.s[h]=sc;tlSave(st);tlPush(st).then(()=>LS.set('fp_tlsync',st.s.filter(v=>v!=null).length)).catch(()=>{});setTimeout(()=>toast('Tour League: thru '+st.s.filter(v=>v!=null).length,2200),1500)}}}catch(e){}};
-const k16OM=olMenu;olMenu=function(){k16OM.apply(this,arguments);try{const b=M.querySelector('.mbtns');if(b&&!b.querySelector('[data-pk="tl"]'))b.insertAdjacentHTML('afterbegin','<button class="mb primary" data-pk="tl"><div class="h">Weekly Tour League</div><div class="d">A new 18-hole tournament every Monday. Play at your own pace, climb divisions, win prize money</div></button>')}catch(e){}};
+const k16CH=commitHole;commitHole=function(p,sc){k16CH(p,sc);try{const d=S.daily;if(d&&d.tl&&p&&p.me){const st=tlLoad(),h=S.holes[S.k],ph=tlPh();
+ if(d.prac){st.pp=(h+1)%18;tlSave(st);setTimeout(()=>toast('Practice hole done (not counted)',2000),1500)}
+ else if(ph.k!=='rd'||ph.r!==d.rd||ph.wk!==st.wk){setTimeout(()=>toast('That round has closed, so the hole did not count.',3000),1500)}
+ else if(st.r[d.rd][h]==null){st.r[d.rd][h]=sc;tlSave(st);const k=()=>LS.set('fp_tlsync',st.wk+':'+tlPlayed(st));tlPush(st).then(k).catch(()=>{});setTimeout(()=>toast('Tour League: '+TLN[3+(d.rd===2?3:d.rd)]+', '+st.r[d.rd].filter(v=>v!=null).length+' of 18',2200),1500)}}}catch(e){}};
+const k16OM=olMenu;olMenu=function(){k16OM.apply(this,arguments);try{const b=M.querySelector('.mbtns');if(b&&!b.querySelector('[data-pk="tl"]'))b.insertAdjacentHTML('afterbegin','<button class="mb primary" data-pk="tl"><div class="h">Weekly Tour League</div><div class="d">Practice Sat-Mon, rounds Tue and Wed, the cut, then the final Fri. Climb divisions, win prize money</div></button>')}catch(e){}};
 const k16A=pkAct;pkAct=function(a){if(typeof a==='string'&&(a==='tl'||a.startsWith('tl:'))){const[,k,v]=a.split(':');
   if(a==='tl'){TLS.tab='div';return tlMenu()}
   if(k==='p')return tlStart(+v);
