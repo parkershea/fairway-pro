@@ -3762,6 +3762,16 @@ const k24On=k18On;k18On=function(){return k24On()&&!S.k24open};
 K17X.push(['story','Career Story'],['open','Weekend Open']);
 const k24A=pkAct;pkAct=function(a){if(a==='story')return k24Menu();if(a.startsWith('story:pick:'))return k24Pick(+a.split(':')[2]);if(a==='open')return k24Open();if(a==='open:start')return k24Start();if(a==='open:play')return k24Play();return k24A(a)};
 
+// p25: tidy home screen — related extras grouped into hubs
+const K25={hubs:{
+ prog:['Season & story','Monthly season track, the story, and the Weekend Open',[['season','Season track','Monthly themed rewards'],['story','Career Story','Chapters, rivals and sponsors'],['open','Weekend Open','8-player knockout vs AI']]],
+ club:['Clubhouse','Your trophies, highlights and past champions',[['club','My clubhouse','Trophy shelf and share link'],['hl','Highlights','Aces, eagles and saved moments'],['hof','Hall of Fame','Tour League champions']]],
+ prac:['Practice & design','Sharpen your game or build your own holes',[['rangehub','Driving range','Warm up and drills'],['design','Hole designer','Build and play your own holes']]]}};
+K17X.length=0;K17X.push(['shop','Pro shop'],['hub:prog','Season & story'],['hub:club','Clubhouse'],['hub:prac','Practice & design']);
+function k25Hub(k){const h=K25.hubs[k];if(!h)return;openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>${h[0]}</h2></div><div class="sm">${h[1]}</div>${h[2].map(r=>`<button class="mb hero" style="width:100%;margin-top:10px;text-align:left" data-pk="${r[0]}"><div class="h">${r[1]}</div><div class="d">${r[2]}</div></button>`).join('')}`)}
+const k25H=home;home=function(){const r=k25H.apply(this,arguments);try{const o=M.querySelector('.home .r3:not(.k17x)');if(o)o.remove()}catch(e){}return r};
+const k25A=pkAct;pkAct=function(a){if(a.startsWith('hub:'))return k25Hub(a.slice(4));return k25A(a)};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
