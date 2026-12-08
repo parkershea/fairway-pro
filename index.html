@@ -3790,6 +3790,13 @@ function k26Visit(){try{const m=/#d=([^&]+)/.exec(location.hash);if(!m)return;co
  $('#k26x').onclick=()=>el.remove();$('#k26play').onclick=()=>{el.remove();try{pkAct('daily')}catch(e){}}}catch(e){}}
 setTimeout(k26Visit,1400);
 
+// p27: Player ID card (friend tag) in Clubhouse and Settings
+function k27Card(){const t=tlTag();return `<div class="card" id="k27id" style="margin:12px 0"><div class="sm">Your Player ID</div><div style="display:flex;align-items:center;gap:10px;margin-top:6px"><b style="font-size:26px;letter-spacing:.25em;color:#F7D574">${t}</b><button class="mb" data-pk="k27copy" style="padding:8px 14px">Copy</button></div><div class="sm" style="margin-top:6px">Give this to friends. They enter it under Tour League, Friends, to follow your scores.</div></div>`}
+function k27Add(){const m=M.querySelector('.hdr');if(!m||M.querySelector('#k27id'))return;m.insertAdjacentHTML('afterend',k27Card())}
+const k27C=k22Club;k22Club=function(){const r=k27C.apply(this,arguments);try{k27Add()}catch(e){}return r};
+const k27A=pkAct;pkAct=function(a){if(a==='k27copy'){const t=tlTag(),done=()=>toast('Player ID '+t+' copied',2200);try{navigator.clipboard.writeText(t).then(done,done)}catch(e){toast('Your Player ID is '+t,4000)}return}
+ const r=k27A(a);if(a==='settings'||a==='club'||a==='club:copy'){try{k27Add()}catch(e){}}return r};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
