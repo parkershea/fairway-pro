@@ -3448,6 +3448,86 @@ const k16A=pkAct;pkAct=function(a){if(typeof a==='string'&&(a==='tl'||a.startsWi
   return}
  return k16A(a)};
 
+// p17: main menu stage (golfer + club rack on the right, modes on the left), coins, round pay
+const K17={club:0,drag:null,shown:null};
+document.head.insertAdjacentHTML('beforeend',`<style>
+#menu.k17{overflow:hidden;pointer-events:none;background:linear-gradient(90deg,rgba(8,20,13,.88) 0%,rgba(8,20,13,.66) 36%,rgba(8,20,13,.08) 62%,rgba(8,20,13,0) 100%)}
+#menu.k17 .wrap{max-width:none;margin:0;height:100%}
+#menu.k17 .home{pointer-events:auto;width:min(560px,52vw);height:100%;overflow-y:auto;padding:max(22px,env(safe-area-inset-top)) 16px 24px 4px;scrollbar-width:thin;box-sizing:border-box}
+#menu.k17 .home .logo{font-size:clamp(34px,5vw,60px)}
+#menu.k17 .home .tag{margin:8px 0 14px}
+#menu.k17 .home .rowh,#menu.k17 .home .r1b{grid-template-columns:1fr 1fr;max-width:none}
+#menu.k17 .home .hero{min-height:92px;padding:16px 18px}
+#menu.k17 .home .hero .h{font-size:22px}
+.k17r{position:fixed;z-index:25;pointer-events:none}
+.k17r>*{pointer-events:auto}
+.k17coin{top:max(16px,env(safe-area-inset-top));right:20px;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:999px;background:rgba(14,31,22,.78);border:1px solid rgba(247,213,116,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#F8FAF8;box-shadow:0 8px 26px rgba(0,0,0,.35)}
+.k17coin .ic{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B8,#F7D574 45%,#C98F1A);border:2px solid #FFE9A0;box-shadow:inset 0 -3px 0 rgba(120,70,0,.35);display:flex;align-items:center;justify-content:center;font:900 17px Outfit,Inter,sans-serif;color:#7a4a00}
+.k17coin b{font:800 24px/1 Outfit,Inter,sans-serif;letter-spacing:.02em}
+.k17coin small{display:block;font:600 10px Inter,sans-serif;letter-spacing:.14em;color:#A8BEB0;margin-top:2px}
+.k17coin .up{font:800 13px Inter,sans-serif;color:#1b1608;background:#F7D574;border-radius:999px;padding:3px 9px;margin-left:4px}
+.k17who{left:calc(min(560px,52vw) + 20px);right:0;top:max(22px,env(safe-area-inset-top));text-align:center;font:700 15px Inter,sans-serif;color:#F8FAF8;text-shadow:0 2px 10px rgba(0,0,0,.7);pointer-events:none!important}
+.k17rack{right:20px;bottom:max(16px,env(safe-area-inset-bottom));width:min(500px,calc(48vw - 24px));padding:12px;border-radius:18px;background:rgba(14,31,22,.8);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#F8FAF8}
+.k17rack h4{margin:0 0 8px;font:700 12px Inter,sans-serif;letter-spacing:.14em;color:#A8BEB0;text-transform:uppercase}
+.k17cl{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.k17cl button{padding:7px 0 5px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:800 15px 'Barlow Condensed',Inter,sans-serif;line-height:1.1}
+.k17cl button small{display:block;font:600 10px Inter,sans-serif;color:#F7D574}
+.k17cl button.on{background:#F7D574;color:#1b1608;border-color:#F7D574}.k17cl button.on small{color:#5a4410}
+.k17inf{margin:10px 0;font:600 14px Inter,sans-serif;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.k17inf span{color:#A8BEB0;font-weight:500}
+.k17btn{display:flex;gap:6px}.k17btn button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid rgba(247,213,116,.45);background:rgba(15,28,20,.7);color:#F8FAF8;font:700 13px Inter,sans-serif}
+.k17btn button:hover{border-color:#F7D574;background:rgba(247,213,116,.15)}
+@media(max-width:700px){
+#menu.k17{background:linear-gradient(180deg,rgba(8,20,13,0) 0%,rgba(8,20,13,0) 30%,rgba(8,20,13,.82) 52%,rgba(8,20,13,.92))}
+#menu.k17 .home{width:100%;height:56%;position:absolute;bottom:0;left:0;padding:8px 12px 20px}
+.k17coin{right:10px;top:10px;padding:5px 12px 5px 5px}.k17coin .ic{width:30px;height:30px;font-size:14px}.k17coin b{font-size:19px}
+.k17who{display:none}
+.k17rack{left:8px;right:8px;width:auto;top:max(58px,env(safe-area-inset-top));bottom:auto;padding:8px}
+.k17cl{grid-template-columns:repeat(14,1fr);gap:3px}.k17cl button{font-size:12px;padding:5px 0 3px}.k17cl button small{display:none}
+.k17inf,.k17btn{display:none}.k17rack h4{display:none}
+}
+</style>`);
+function k17Lv(ci){try{return k3Lv(ci)}catch(e){return 1}}
+function k17Off(){const w=innerWidth,h=innerHeight;return w>700?[-w*.19,h*.1]:[0,h*.3]}
+function k17View(){const w=innerWidth,h=innerHeight,o=k17Off();cam.setViewOffset(w,h,o[0],o[1],w,h)}
+function k17Stage(on){
+ if(!on){S.hs=0;M.classList.remove('k17');cam.clearViewOffset();golfer.visible=false;ball.visible=false;return}
+ if(!H||!GR)return;
+ S.hs=1;S.lkRot=.75;const x=H.tee.x+H.tee.dx*3,z=H.tee.z+H.tee.dz*3;
+ ball.visible=true;ball.position.set(x,probe(H,x,z).h,z);S.aim=Math.atan2(H.tee.dx,H.tee.dz);S.club=K17.club;placeGolfer();k17View();snapCam();M.classList.add('k17')}
+const k17CT=camTarget;camTarget=function(){if(S.hs&&S.phase==='menu'){const g=golfer.position,ang=golfer.rotation.y+(S.lkRot||0),d=innerWidth>700?5.2:6.2;tl.set(g.x,g.y+.95,g.z);tp.set(g.x+Math.sin(ang)*d,g.y+1.3,g.z+Math.cos(ang)*d);return}k17CT()};
+const k17AG=animGolfer;animGolfer=function(dt){if(S.hs&&S.phase==='menu'){S.phase='locker';try{k17AG(dt)}finally{S.phase='menu'}}else k17AG(dt)};
+const k17UC=updCam;updCam=function(dt){if(S.hs&&S.phase==='menu'){camTarget();const f=1-Math.exp(-dt*6);camPos.lerp(tp,f);camLook.lerp(tl,f);cam.position.copy(camPos);cam.lookAt(camLook)}else k17UC(dt)};
+addEventListener('resize',()=>{if(S.hs&&S.phase==='menu')k17View()});
+view.addEventListener('pointerdown',e=>{if(S.hs&&S.phase==='menu')K17.drag={x:e.clientX,id:e.pointerId}});
+addEventListener('pointermove',e=>{if(!K17.drag||e.pointerId!==K17.drag.id)return;S.lkRot+=(e.clientX-K17.drag.x)*.01;K17.drag.x=e.clientX});
+addEventListener('pointerup',()=>{K17.drag=null});
+// leaving the home screen for any other menu tears the stage down
+const k17OM=openMenu;openMenu=function(h,c){const r=k17OM.apply(this,arguments);try{if(S.hs&&S.phase==='menu'&&!/class="home"/.test(h))k17Stage(false)}catch(e){}return r};
+function k17Coins(){const P=prof(),bal=Math.round(P.money||0),st=LS.get('fp_k17',{}),from=st.shown==null?bal:st.shown,gain=bal-from;
+ const el=document.createElement('div');el.className='k17r k17coin';el.title='Every round you finish pays coins: base pay for each hole, plus bonuses for pars, birdies and eagles';
+ el.innerHTML=`<div class="ic">C</div><div><b id="k17n">${from.toLocaleString('en-US')}</b><small>COINS</small></div>${gain>0?`<span class="up">+${gain.toLocaleString('en-US')}</span>`:''}`;M.appendChild(el);
+ LS.set('fp_k17',{shown:bal});
+ if(gain>0){const t0=performance.now(),n=el.querySelector('#k17n');const tick=now=>{if(!n.isConnected)return;const u=Math.min(1,(now-t0-500)/1300);if(u>=0)n.textContent=Math.round(from+gain*(1-Math.pow(1-u,3))).toLocaleString('en-US');if(u<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}}
+function k17Rack(){const P=prof(),el=document.createElement('div');el.className='k17r k17rack';
+ const info=ci=>{const c=CLUBS[ci];return`<b>${esc(c.name)}</b><span>${ci===13?'On the green':'Carry '+c.carry+' yd'} · Level ${k17Lv(ci)}</span>`};
+ el.innerHTML=`<h4>Your clubs</h4><div class="k17cl">${CLUBS.map((c,i)=>`<button data-k17="${i}" class="${i===K17.club?'on':''}" title="${esc(c.name)}">${c.sh}<small>L${k17Lv(i)}</small></button>`).join('')}</div><div class="k17inf" id="k17inf">${info(K17.club)}</div><div class="k17btn"><button data-pk="lk:bag">Club bag</button><button data-pk="lk:k3:hub">Clubhouse</button><button data-go="locker">Locker room</button></div>`;
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-k17]');if(!b)return;e.stopPropagation();K17.club=+b.dataset.k17;S.club=K17.club;placeGolfer();el.querySelectorAll('[data-k17]').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('#k17inf').innerHTML=info(K17.club)});
+ M.appendChild(el);
+ const w=document.createElement('div');w.className='k17r k17who';w.textContent=(P.name||'Your golfer');M.appendChild(w)}
+const k17H=home;home=function(){k17H.apply(this,arguments);try{if(S.phase!=='menu'||!M.querySelector('.home'))return;k17Stage(true);k17Coins();k17Rack()}catch(e){console.error(e)}};
+// every finished round pays coins
+const K17P=new WeakSet();
+function k17Pay(){const me=S.players.find(p=>p.me)||S.players[0],n=S.holes.length;
+ if(!me||!me.scores||['range','moment','pputt','party'].includes(S.mode)||(S.daily&&S.daily.prac)||K17P.has(S.players))return null;
+ let done=0,par=0,bird=0,eag=0,ace=0;for(let i=0;i<n;i++){const s=me.scores[i],p=S.pars[i];if(s==null||s<=0)continue;done++;const d=s-p;if(s===1&&p>=3)ace++;else if(d<=-2)eag++;else if(d===-1)bird++;else if(d===0)par++}
+ if(!done)return null;K17P.add(S.players);
+ const base=30+10*done,bon=par*15+bird*45+eag*140+ace*900,rk=S.players.length>1&&S.players.every(q=>q===me||q.scores.reduce((a,b)=>a+(b||0),0)>=me.scores.reduce((a,b)=>a+(b||0),0))?80:0,tot=base+bon+rk;
+ const P=prof();P.money=(P.money||0)+tot;LS.set('fp_career',P);return{tot,done,par,bird,eag,ace,rk}}
+const k17ER=endRound;endRound=function(t){k17ER(t);try{const r=k17Pay();if(!r)return;const mb=$('#modal .mbox');if(!mb)return;const parts=[`${r.done} holes`];if(r.par)parts.push(r.par+' par'+(r.par>1?'s':''));if(r.bird)parts.push(r.bird+' birdie'+(r.bird>1?'s':''));if(r.eag)parts.push(r.eag+' eagle'+(r.eag>1?'s':'')+' or better');if(r.rk)parts.push('win bonus');
+ const d=document.createElement('div');d.className='card';d.style.cssText='margin:10px 0;display:flex;align-items:center;gap:12px';d.innerHTML=`<div style="width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B8,#F7D574 45%,#C98F1A);border:2px solid #FFE9A0;display:flex;align-items:center;justify-content:center;font:900 15px Outfit,sans-serif;color:#7a4a00">C</div><div><b style="font-size:18px;color:#F7D574">+${r.tot.toLocaleString('en-US')} coins</b><div class="sm">${parts.join(' · ')}</div></div>`;
+ const act=mb.querySelector('.mact');if(act)mb.insertBefore(d,act);else mb.appendChild(d);S.endHTML=mb.innerHTML}catch(e){console.error(e)}};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
