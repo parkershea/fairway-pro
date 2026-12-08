@@ -3797,6 +3797,38 @@ const k27C=k22Club;k22Club=function(){const r=k27C.apply(this,arguments);try{k27
 const k27A=pkAct;pkAct=function(a){if(a==='k27copy'){const t=tlTag(),done=()=>toast('Player ID '+t+' copied',2200);try{navigator.clipboard.writeText(t).then(done,done)}catch(e){toast('Your Player ID is '+t,4000)}return}
  const r=k27A(a);if(a==='settings'||a==='club'||a==='club:copy'){try{k27Add()}catch(e){}}return r};
 
+// p28: clubs leave the main menu (now under Shop), friends activity panel
+function k28Who(){const P=prof(),w=document.createElement('div');w.className='k17r k17who';w.textContent=(P.name||'Your golfer')+(typeof k22Title==='function'&&k22Title()?' · '+k22Title():'');M.appendChild(w)}
+k17Rack=function(){k28Who()};
+K17X.length=0;K17X.push(['hub:shop','Shop & clubs'],['hub:prog','Season & story'],['hub:club','Clubhouse & friends'],['hub:prac','Practice & design']);
+K25.hubs.shop=['Shop & clubs','Spend your coins on gear and club upgrades',[['shop','Pro shop','Balls, gloves and shoes'],['clubs','Club upgrades','Level your clubs up to 5'],['lk:bag','Club bag','Choose which clubs you carry']]];
+K25.hubs.club[2].push(['friends','Friends','Player ID and who is active']);
+K25.hubs.club[1]='Your trophies, highlights, past champions and friends';
+function k28Clubs(msg){const P=prof(),bal=Math.round(P.money||0);
+ const rows=CLUBS.map((c,i)=>{const lv=k18Lvl(i),nx=lv<5?k18Cost(i,lv+1):0,pk=(i===13?K18.perkP:K18.perk)[lv-1];
+  return`<div class="card" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b> <span class="sm">· Level ${lv} ${K18.tier[lv-1]}</span><div class="sm">${i===13?'On the green':'Carry '+c.carry+' yd'} · ${pk}</div></div>${lv<5?`<button class="mb primary" style="padding:8px 12px;white-space:nowrap" data-pk="clubs:buy:${i}" ${bal<nx?'disabled':''}>L${lv+1} · ${nx.toLocaleString('en-US')}</button>`:'<span class="sm" style="color:#F7D574">Max</span>'}</div>`}).join('');
+ openMenu(`<div class="hdr"><button class="back" data-pk="hub:shop" aria-label="Back">‹</button><h2>Club upgrades</h2></div><div class="sm"><b>${bal.toLocaleString('en-US')} coins</b>. Upgrades are off in the Daily Challenge, Tour League, Weekend Open and online rooms.</div>${msg?`<div class="card" style="margin:8px 0">${msg}</div>`:''}${rows}`)}
+// ---- friends activity
+async function k28Friends(msg){const fr=LS.get('fp_tlfr',[]);
+ openMenu(`<div class="hdr"><button class="back" data-pk="hub:club" aria-label="Back">‹</button><h2>Friends</h2></div>${typeof k27Card==='function'?k27Card():''}<p class="sm">Loading your friends…</p>`);
+ let rows=[],err=0;try{const w=tlWeek();const [a,b]=await Promise.all([tlFetch(w).catch(()=>{err=1;return[]}),tlFetch(w-1).catch(()=>[])]);rows=a.concat(b)}catch(e){err=1}
+ const ago=u=>{const m=Math.round((Date.now()-u)/6e4);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+ const list=fr.map(t=>{const mine=rows.filter(r=>r.tag===t).sort((x,y)=>(y.u||0)-(x.u||0))[0];const m=mine&&mine.u?(Date.now()-mine.u)/6e4:null;
+  const st=m==null?['#6b7a70','No Tour League rounds yet']:m<15?['#4ade80','Active now · '+ago(mine.u)]:m<1440?['#F7D574','Active today · '+ago(mine.u)]:['#6b7a70','Last seen '+ago(mine.u)];
+  return`<div class="card" style="margin-top:8px;display:flex;align-items:center;gap:12px"><span style="width:12px;height:12px;border-radius:50%;background:${st[0]};flex:none"></span><div style="flex:1"><b>${esc(mine&&mine.n||'Friend')}</b> <span class="sm">${t}${mine&&mine.d?' · '+esc(mine.d):''}</span><div class="sm">${st[1]}</div></div><button class="mb" style="padding:6px 10px" data-pk="friends:rm:${t}">Remove</button></div>`}).join('');
+ const body=`<div class="hdr"><button class="back" data-pk="hub:club" aria-label="Back">‹</button><h2>Friends</h2></div>${msg?`<div class="card" style="margin:8px 0">${msg}</div>`:''}${typeof k27Card==='function'?k27Card():''}
+ <div class="sm">Add a friend with their 6-character Player ID.</div><div class="names" style="margin-top:6px"><input id="k28in" maxlength="6" placeholder="FRIEND ID" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></div><div class="mbtns" style="margin-top:8px"><button class="mb primary" data-pk="friends:add"><div class="h">Add friend</div></button><button class="mb" data-pk="friends"><div class="h">Refresh</div></button></div>
+ ${fr.length?list:'<p class="sm" style="margin-top:10px">No friends added yet.</p>'}
+ <p class="sm" style="margin-top:12px">${err?'Could not reach the league server. Showing what is saved.<br>':''}Status comes from Tour League activity. A green dot means they played a Tour League round in the last 15 minutes. The game has no always-on connection, so this cannot show a friend who is just sitting in the menu.</p>`;
+ openMenu(body)}
+const k28A=pkAct;pkAct=function(a){
+ if(a==='clubs')return k28Clubs();
+ if(a.startsWith('clubs:buy:')){const ci=+a.split(':')[2],m=k18Buy(ci);S.club=Math.min(S.club||0,13);try{const n=document.getElementById('k17n');if(n)n.textContent=Math.round(prof().money||0).toLocaleString('en-US')}catch(e){}return k28Clubs(m?m:`${esc(CLUBS[ci].name)} is now Level ${k18Lvl(ci)}`)}
+ if(a==='friends')return k28Friends();
+ if(a==='friends:add'){const i=M.querySelector('#k28in'),t=(i?i.value:'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(t.length!==6)return k28Friends('Enter the 6-character ID.');if(t===tlTag())return k28Friends('That is your own ID.');const f=LS.get('fp_tlfr',[]);if(!f.includes(t)){f.push(t);LS.set('fp_tlfr',f)}return k28Friends('Added '+t)}
+ if(a.startsWith('friends:rm:')){const t=a.split(':')[2];LS.set('fp_tlfr',LS.get('fp_tlfr',[]).filter(x=>x!==t));return k28Friends()}
+ return k28A(a)};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
