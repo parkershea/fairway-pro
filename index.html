@@ -3559,6 +3559,14 @@ const k18TS=trackShot;trackShot=function(sh,s,h){k18TS(sh,s,h);try{const p=cur()
 const k18Sh=shoot;shoot=function(pw,dev){try{const p=cur();if(S.lieS===SAND&&p&&p.me&&p.hd&&!H.range)p.hd.sand=1}catch(e){}return k18Sh.apply(this,arguments)};
 const k18CH=commitHole;commitHole=function(p,score){k18CH.apply(this,arguments);try{if(p&&p.me&&p.hd){S.k2log=S.k2log||{};const L=S.k2log[S.k]=S.k2log[S.k]||{};L.chip=!!p.hd.chip;L.sand=!!p.hd.sand;L.fir=p.hd.fir;L.gir=!!p.hd.gir}}catch(e){}};
 
+// p19: proportional miss. Any swipe off vertical sends the ball that way, and the bigger the miss the farther it goes.
+const K19={g:.45,gp:.3,gs:2.0};
+const k19SP=shotParams;shotParams=function(pw,dev){const r=k19SP(pw,dev);try{
+ const ci=S.club,d=dev||0;if(!d||ci<0||ci>13)return r;
+ const r0=k19SP(pw,0),base=ci===13?.12:.09,sf=clamp(base/Math.max(.01,r.win),.6,2.4),e=d*sf,
+  sm=ci===0?1.45:ci===1?1.2:ci===2?1.1:1,aim=r0.aim-e*(ci===13?K19.gp:K19.g);
+ r.e=e;r.aim=aim;r.dx=Math.sin(aim);r.dz=Math.cos(aim);r.side=r0.side+e*K19.gs*sm;r.win*=.4}catch(x){}return r};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
