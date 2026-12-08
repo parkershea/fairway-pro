@@ -2858,18 +2858,18 @@ function k3Mods(ci){const o=k3(),sl=o.slot[ci]||{},t=o.tier[ci]||0,hd=sl.head||0
  return{c,w,bn,wp}}
 const k3WF=winFor;winFor=function(ci,L,set){let w=k3WF(ci,L,set);if(ci<0||ci>13)return w;const m=k3Mods(ci);w*=m.w;if(ci>=9&&ci<=12){if(S.lieS===SAND)w*=1+(m.bn-8)*.02;else if(S.lieS===ROUGH||S.lieS===HEAVY)w*=1-(m.bn-8)*.012}return w};
 const k3SP=shotParams;shotParams=function(pw,dev){const r=k3SP(pw,dev);if(S.club!==13){const m=k3Mods(S.club);r.carry*=m.c;r.v*=Math.sqrt(m.c)}return r};
-const k3Sh=shoot;shoot=function(pw,dev){const ci=S.club,pre=pkLvl(ci);k3Sh(pw,dev);try{if(S.shot&&!S.shot.prac&&ci<=13){const o=k3();o.wear[ci]=(o.wear[ci]||0)+1;if(pkLvl(ci)>pre){o.tok++;setTimeout(()=>toast('Level-up token earned: spend it at the Clubhouse Workbench',3200),3000)}
+const k3Sh=shoot;shoot=function(pw,dev){const ci=S.club,pre=pkLvl(ci);k3Sh(pw,dev);try{if(S.shot&&!S.shot.prac&&ci<=13){const o=k3();o.wear[ci]=(o.wear[ci]||0)+1;if(pkLvl(ci)>pre){o.tok++;setTimeout(()=>toast('Mastery token earned: spend it at the Clubhouse Workbench',3200),3000)}
  if(typeof dev==='number'&&ci!==13){o.tend.n++;if(dev<-.12)o.tend.l++;else if(dev>.12)o.tend.r++}k3Save(o)}}catch(e){}};
 // custom names applied to the club list
 (function(){const o=k3();for(const i in o.name)if(CLUBS[i]&&o.name[i])CLUBS[i].name=o.name[i]})();
 // ---------- Workbench ----------
 let k3Sel=0;
 function k3Menu(){const o=k3(),P=prof(),ci=k3Sel,c=CLUBS[ci],sl=o.slot[ci]||{},t=o.tier[ci]||0,m=k3Mods(ci),cx=pkCX(),sh=(cx.shaft||{})[ci]||'r',lv=k3Lv(ci),xp=Math.floor((cx.xp||{})[ci]||0)%40;
- const list=CLUBS.map((q,i)=>`<button class="k3c${i===ci?' on':''}" data-pk="k3:sel:${i}"><b>${q.sh}</b> <span style="color:${K3TC[o.tier[i]||0]}">L${k3Lv(i)}</span></button>`).join('');
+ const list=CLUBS.map((q,i)=>`<button class="k3c${i===ci?' on':''}" data-pk="k3:sel:${i}"><b>${q.sh}</b> <span style="color:${K3TC[o.tier[i]||0]}">M${k3Lv(i)}</span></button>`).join('');
  const slot=(key,title,opts)=>`<div class="card" style="margin-top:8px"><b>${title}</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${opts.map(([n,v,d])=>`<button class="k3o${(sl[key]||0)===v?' on':''}" data-pk="k3:slot:${key}:${v}" title="${d}">${n}</button>`).join('')}</div><div class="sm" style="margin-top:4px">${opts.find(x=>x[1]===(sl[key]||0))[2]}</div></div>`;
  const power=Math.round(50+t*5+(sl.head===-1?3:sl.head===1?-2:0)),wear=o.wear[ci]||0;
  openMenu(`<style>.k3c,.k3o{padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font:700 14px Barlow Condensed,sans-serif}.k3c.on,.k3o.on{background:#e8c35a;color:#1b1a10;border-color:#e8c35a}.k3g{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}</style><div class="hdr"><button class="back" data-pk="chal" aria-label="Back">‹</button><h2>Clubhouse Workbench</h2></div>
- <div class="sm">Tokens: <b>${o.tok}</b> · ${money(P.money)}. Levels come from shots played with each club (level 6 is the cap). Each fitting change costs 1 token.</div>
+ <div class="sm">Tokens: <b>${o.tok}</b> · ${money(P.money)}. Mastery comes from shots played with each club (mastery 6 is the cap). Club levels bought with coins are on the main menu. Each fitting change costs 1 token.</div>
  <div class="k3g">${list}</div>
  <div class="card"><div class="big">${esc(c.name)} <span style="color:${K3TC[t]}">${K3TIER[t]}</span></div><div class="sm">Level ${lv}${lv<6?` · ${xp}/40 to next`:' · max'} · Power ${power} · carry ×${m.c.toFixed(3)} · sweet spot ×${m.w.toFixed(3)}</div>
  ${ci<13?`<div class="sm">Wear: ${wear} shots since regrip, costing ${(m.wp*100).toFixed(1)}% of the sweet spot.</div>`:''}</div>
@@ -2882,7 +2882,7 @@ function k3Menu(){const o=k3(),P=prof(),ci=k3Sel,c=CLUBS[ci],sl=o.slot[ci]||{},t
  <div class="card" style="margin-top:8px"><b>Ball</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${K3BALL.map(([n,i,pr,d])=>`<button class="k3o${o.ball===i?' on':''}" data-pk="k3:ball:${i}">${n}${pr&&!o.balls[i]?' ('+money(pr)+')':''}</button>`).join('')}</div><div class="sm" style="margin-top:4px">${K3BALL[o.ball][3]}</div></div>`)}
 function k3Act(a){const[,k,x,y]=a.split(':'),o=k3(),P=prof(),ci=k3Sel;
  if(k==='sel'){k3Sel=+x;return k3Menu()}
- if(k==='slot'){const sl=o.slot[ci]=o.slot[ci]||{};if((sl[x]||0)===+y)return;if(o.tok<1)return toast('No tokens. Level a club up to earn one',2000);o.tok--;sl[x]=+y;k3Save(o);return k3Menu()}
+ if(k==='slot'){const sl=o.slot[ci]=o.slot[ci]||{};if((sl[x]||0)===+y)return;if(o.tok<1)return toast('No tokens. Play more shots with a club to earn one',2000);o.tok--;sl[x]=+y;k3Save(o);return k3Menu()}
  if(k==='evo'){const t=o.tier[ci]||0;if(t>=3||k3Lv(ci)<t+3)return;if(o.tok<t+2)return toast('Not enough tokens',1800);o.tok-=t+2;o.tier[ci]=t+1;k3Save(o);return k3Menu()}
  if(k==='regrip'){const f=150+ci*27;if(P.money<f)return toast('Not enough money',1800);P.money-=f;LS.set('fp_career',P);o.wear[ci]=0;k3Save(o);return k3Menu()}
  if(k==='bounce'){if((o.bounce[ci]||8)===+x)return;if(P.money<900)return toast('Not enough money for a custom bend',2000);P.money-=900;LS.set('fp_career',P);o.bounce[ci]=+x;k3Save(o);return k3Menu()}
@@ -3473,8 +3473,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .k17cl button{padding:7px 0 5px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:800 15px 'Barlow Condensed',Inter,sans-serif;line-height:1.1}
 .k17cl button small{display:block;font:600 10px Inter,sans-serif;color:#F7D574}
 .k17cl button.on{background:#F7D574;color:#1b1608;border-color:#F7D574}.k17cl button.on small{color:#5a4410}
-.k17inf{margin:10px 0;font:600 14px Inter,sans-serif;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.k17inf span{color:#A8BEB0;font-weight:500}
+.k17inf{margin:10px 0 6px;font:600 14px Inter,sans-serif}.k17i1,.k17i2{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.k17i2{margin-top:2px;color:#F7D574;font-size:13px}.k17inf span{color:#A8BEB0;font-weight:500;font-size:13px}
+.k17up{width:100%;margin-top:8px;padding:10px;border-radius:12px;border:0;background:linear-gradient(135deg,#EAB844,#F7D574 60%,#EAB844);color:#1b1608;font:800 14px Inter,sans-serif}.k17up:disabled{opacity:.45;background:#6b6a55;color:#ddd}.k17max{margin-top:8px;text-align:center;font:800 13px Inter,sans-serif;color:#F7D574}.k17note{font:500 11px Inter,sans-serif;color:#A8BEB0;margin:6px 0 8px}
 .k17btn{display:flex;gap:6px}.k17btn button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid rgba(247,213,116,.45);background:rgba(15,28,20,.7);color:#F8FAF8;font:700 13px Inter,sans-serif}
 .k17btn button:hover{border-color:#F7D574;background:rgba(247,213,116,.15)}
 @media(max-width:700px){
@@ -3484,10 +3484,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .k17who{display:none}
 .k17rack{left:8px;right:8px;width:auto;top:max(58px,env(safe-area-inset-top));bottom:auto;padding:8px}
 .k17cl{grid-template-columns:repeat(14,1fr);gap:3px}.k17cl button{font-size:12px;padding:5px 0 3px}.k17cl button small{display:none}
-.k17inf,.k17btn{display:none}.k17rack h4{display:none}
+.k17btn,.k17note{display:none}.k17rack h4{display:none}.k17inf{margin:6px 0 0;font-size:12px}.k17i2 span{display:none}.k17up{padding:7px;font-size:12px;margin-top:5px}
 }
 </style>`);
-function k17Lv(ci){try{return k3Lv(ci)}catch(e){return 1}}
 function k17Off(){const w=innerWidth,h=innerHeight;return w>700?[-w*.19,h*.1]:[0,h*.3]}
 function k17View(){const w=innerWidth,h=innerHeight,o=k17Off();cam.setViewOffset(w,h,o[0],o[1],w,h)}
 function k17Stage(on){
@@ -3510,9 +3509,12 @@ function k17Coins(){const P=prof(),bal=Math.round(P.money||0),st=LS.get('fp_k17'
  LS.set('fp_k17',{shown:bal});
  if(gain>0){const t0=performance.now(),n=el.querySelector('#k17n');const tick=now=>{if(!n.isConnected)return;const u=Math.min(1,(now-t0-500)/1300);if(u>=0)n.textContent=Math.round(from+gain*(1-Math.pow(1-u,3))).toLocaleString('en-US');if(u<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}}
 function k17Rack(){const P=prof(),el=document.createElement('div');el.className='k17r k17rack';
- const info=ci=>{const c=CLUBS[ci];return`<b>${esc(c.name)}</b><span>${ci===13?'On the green':'Carry '+c.carry+' yd'} · Level ${k17Lv(ci)}</span>`};
- el.innerHTML=`<h4>Your clubs</h4><div class="k17cl">${CLUBS.map((c,i)=>`<button data-k17="${i}" class="${i===K17.club?'on':''}" title="${esc(c.name)}">${c.sh}<small>L${k17Lv(i)}</small></button>`).join('')}</div><div class="k17inf" id="k17inf">${info(K17.club)}</div><div class="k17btn"><button data-pk="lk:bag">Club bag</button><button data-pk="lk:k3:hub">Clubhouse</button><button data-go="locker">Locker room</button></div>`;
- el.addEventListener('click',e=>{const b=e.target.closest('[data-k17]');if(!b)return;e.stopPropagation();K17.club=+b.dataset.k17;S.club=K17.club;placeGolfer();el.querySelectorAll('[data-k17]').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('#k17inf').innerHTML=info(K17.club)});
+ const info=ci=>{const c=CLUBS[ci],lv=k18Lvl(ci),pk=(ci===13?K18.perkP:K18.perk)[lv-1],bal=Math.round(prof().money||0),nx=lv<5?k18Cost(ci,lv+1):0;
+  return`<div class="k17i1"><b>${esc(c.name)}</b><span>${ci===13?'On the green':'Carry '+c.carry+' yd'}</span></div><div class="k17i2">Level ${lv} · ${K18.tier[lv-1]}<span>${pk}</span></div>`+(lv<5?`<button class="k17up" data-k17up="${ci}" ${bal<nx?'disabled':''}>Upgrade to Level ${lv+1} (${K18.tier[lv]}) · ${nx.toLocaleString('en-US')} coins</button>`:'<div class="k17max">Max level reached</div>')};
+ const chips=()=>CLUBS.map((c,i)=>`<button data-k17="${i}" class="${i===K17.club?'on':''}" title="${esc(c.name)}">${c.sh}<small>L${k18Lvl(i)}</small></button>`).join('');
+ el.innerHTML=`<h4>Your clubs</h4><div class="k17cl" id="k17cl">${chips()}</div><div class="k17inf" id="k17inf">${info(K17.club)}</div><div class="k17note">Upgrades are off in the Daily Challenge, Tour League and online rooms.</div><div class="k17btn"><button data-pk="lk:bag">Club bag</button><button data-pk="lk:k3:hub">Clubhouse</button><button data-go="locker">Locker room</button></div>`;
+ el.addEventListener('click',e=>{const u=e.target.closest('[data-k17up]');if(u){e.stopPropagation();const ci=+u.dataset.k17up,m=k18Buy(ci);if(m){toast(m,1800);return}S.club=K17.club;placeGolfer();el.querySelector('#k17cl').innerHTML=chips();el.querySelector('#k17inf').innerHTML=info(ci);const n=document.getElementById('k17n');if(n)n.textContent=Math.round(prof().money||0).toLocaleString('en-US');LS.set('fp_k17',{shown:Math.round(prof().money||0)});toast(CLUBS[ci].name+' is now Level '+k18Lvl(ci),2200);return}
+  const b=e.target.closest('[data-k17]');if(!b)return;e.stopPropagation();K17.club=+b.dataset.k17;S.club=K17.club;placeGolfer();el.querySelectorAll('[data-k17]').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('#k17inf').innerHTML=info(K17.club)});
  M.appendChild(el);
  const w=document.createElement('div');w.className='k17r k17who';w.textContent=(P.name||'Your golfer');M.appendChild(w)}
 const k17H=home;home=function(){k17H.apply(this,arguments);try{if(S.phase!=='menu'||!M.querySelector('.home'))return;k17Stage(true);k17Coins();k17Rack()}catch(e){console.error(e)}};
@@ -3520,13 +3522,42 @@ const k17H=home;home=function(){k17H.apply(this,arguments);try{if(S.phase!=='men
 const K17P=new WeakSet();
 function k17Pay(){const me=S.players.find(p=>p.me)||S.players[0],n=S.holes.length;
  if(!me||!me.scores||['range','moment','pputt','party'].includes(S.mode)||(S.daily&&S.daily.prac)||K17P.has(S.players))return null;
- let done=0,par=0,bird=0,eag=0,ace=0;for(let i=0;i<n;i++){const s=me.scores[i],p=S.pars[i];if(s==null||s<=0)continue;done++;const d=s-p;if(s===1&&p>=3)ace++;else if(d<=-2)eag++;else if(d===-1)bird++;else if(d===0)par++}
- if(!done)return null;K17P.add(S.players);
- const base=30+10*done,bon=par*15+bird*45+eag*140+ace*900,rk=S.players.length>1&&S.players.every(q=>q===me||q.scores.reduce((a,b)=>a+(b||0),0)>=me.scores.reduce((a,b)=>a+(b||0),0))?80:0,tot=base+bon+rk;
- const P=prof();P.money=(P.money||0)+tot;LS.set('fp_career',P);return{tot,done,par,bird,eag,ace,rk}}
-const k17ER=endRound;endRound=function(t){k17ER(t);try{const r=k17Pay();if(!r)return;const mb=$('#modal .mbox');if(!mb)return;const parts=[`${r.done} holes`];if(r.par)parts.push(r.par+' par'+(r.par>1?'s':''));if(r.bird)parts.push(r.bird+' birdie'+(r.bird>1?'s':''));if(r.eag)parts.push(r.eag+' eagle'+(r.eag>1?'s':'')+' or better');if(r.rk)parts.push('win bonus');
+ const lg=S.k2log||{};let done=0,tot=0,par=0,bird=0,eag=0,ace=0,mic=0,chip=0;
+ for(let i=0;i<n;i++){const s=me.scores[i],p=S.pars[i];if(s==null||s<=0)continue;done++;const d=s-p,L=lg[i]||{};
+  let c=s===1?250:d<=-3?150:d===-2?60:d===-1?25:d===0?10:d===1?5:0;
+  if(s===1)ace++;else if(d<=-2)eag++;else if(d===-1)bird++;else if(d===0)par++;
+  if(s!==1){if(L.fir===true&&p>3)mic+=2;if(L.gir)mic+=2;if(L.chip||(L.sand&&d<=0)){mic+=10;chip++}}
+  tot+=c}
+ if(!done)return null;K17P.add(S.players);tot+=mic;
+ const P=prof();P.money=(P.money||0)+tot;LS.set('fp_career',P);return{tot,done,par,bird,eag,ace,mic,chip}}
+const k17ER=endRound;endRound=function(t){k17ER(t);try{const r=k17Pay();if(!r)return;const mb=$('#modal .mbox');if(!mb)return;const parts=[`${r.done} holes`];if(r.ace)parts.push(r.ace+' hole-in-one');if(r.par)parts.push(r.par+' par'+(r.par>1?'s':''));if(r.bird)parts.push(r.bird+' birdie'+(r.bird>1?'s':''));if(r.eag)parts.push(r.eag+' eagle'+(r.eag>1?'s':'')+' or better');if(r.mic)parts.push('+'+r.mic+' for fairways, greens'+(r.chip?' and chip-ins/sand saves':''));
  const d=document.createElement('div');d.className='card';d.style.cssText='margin:10px 0;display:flex;align-items:center;gap:12px';d.innerHTML=`<div style="width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B8,#F7D574 45%,#C98F1A);border:2px solid #FFE9A0;display:flex;align-items:center;justify-content:center;font:900 15px Outfit,sans-serif;color:#7a4a00">C</div><div><b style="font-size:18px;color:#F7D574">+${r.tot.toLocaleString('en-US')} coins</b><div class="sm">${parts.join(' · ')}</div></div>`;
  const act=mb.querySelector('.mact');if(act)mb.insertBefore(d,act);else mb.appendChild(d);S.endHTML=mb.innerHTML}catch(e){console.error(e)}};
+
+// p18: coin-bought club levels (1-5) with perks
+const K18={cost:[0,250,750,2000,5000],dist:[1,1.05,1.10,1.15,1.20],win:[1,1.08,1.14,1.20,1.28],wind:[1,1,.92,.85,.8],
+ tier:['Starter','Standard','Pro','Master','Legendary'],
+ perk:['Baseline distance, accuracy and spin','+5% distance, wider sweet spot','+10% distance, better wind and rough control','+15% distance, extra backspin and curve control','+20% distance, max stats, golden shot trail'],
+ perkP:['Baseline accuracy','Wider sweet spot','Wider sweet spot, calmer in wind','Even wider sweet spot','Widest sweet spot, golden trail'],
+ base:CLUBS.map(c=>c.carry),on:null};
+function k18Mul(ci){return ci===13?.75:ci===0?1.5:1}
+function k18Cost(ci,lv){return Math.round(K18.cost[lv-1]*k18Mul(ci)/5)*5}
+function k18Lvl(ci){const o=LS.get('fp_k18',{});return Math.max(1,Math.min(5,o[ci]||1))}
+function k18On(){try{return!(S.daily||S.online||(typeof OL!=='undefined'&&OL.on))}catch(e){return true}}
+function k18Apply(){const on=k18On();if(K18.on===on&&!K18.dirty)return;K18.on=on;K18.dirty=0;CLUBS.forEach((c,i)=>{if(i<13)c.carry=Math.round(K18.base[i]*(on?K18.dist[k18Lvl(i)-1]:1))})}
+function k18Buy(ci){const lv=k18Lvl(ci);if(lv>=5)return'Max level';const cost=k18Cost(ci,lv+1),P=prof();if((P.money||0)<cost)return'Not enough coins';
+ P.money-=cost;LS.set('fp_career',P);const o=LS.get('fp_k18',{});o[ci]=lv+1;LS.set('fp_k18',o);K18.dirty=1;k18Apply();return''}
+k18Apply();
+const k18WF=winFor;winFor=function(ci,L,set){let w=k18WF(ci,L,set);if(ci<0||ci>13||!k18On())return w;const lv=k18Lvl(ci);w*=K18.win[lv-1];if(lv>=3&&(S.lieS===ROUGH||S.lieS===HEAVY||S.lieS===SAND))w*=1.12;return w};
+const k18SP=shotParams;shotParams=function(pw,dev){const r=k18SP(pw,dev);try{const ci=S.club;if(ci<=13&&k18On()){const lv=k18Lvl(ci);r.wind*=K18.wind[lv-1];if(lv>=4&&ci!==13)r.side+=S.spin.x*1.1*.25}}catch(e){}return r};
+const k18RM=rollMulFor;rollMulFor=function(ci,lieS){let m=k18RM(ci,lieS);try{if(ci<13&&k18On()&&k18Lvl(ci)>=4&&S.spin.y<0)m*=.85}catch(e){}return m};
+const k18PS=prepareShot;prepareShot=function(){k18PS();try{if(S.club<=13&&k18On()&&k18Lvl(S.club)>=5)trace.material.color.set('#FFD54A');else applyAvatar()}catch(e){}};
+const k18SH=startHole;startHole=function(){k18Apply();return k18SH.apply(this,arguments)};
+const k18H=home;home=function(){k18Apply();return k18H.apply(this,arguments)};
+// track chip-ins and sand saves for the pay table
+const k18TS=trackShot;trackShot=function(sh,s,h){k18TS(sh,s,h);try{const p=cur();if(h&&!sh.putt&&p&&p.me&&p.hd&&!H.range)p.hd.chip=1}catch(e){}};
+const k18Sh=shoot;shoot=function(pw,dev){try{const p=cur();if(S.lieS===SAND&&p&&p.me&&p.hd&&!H.range)p.hd.sand=1}catch(e){}return k18Sh.apply(this,arguments)};
+const k18CH=commitHole;commitHole=function(p,score){k18CH.apply(this,arguments);try{if(p&&p.me&&p.hd){S.k2log=S.k2log||{};const L=S.k2log[S.k]=S.k2log[S.k]||{};L.chip=!!p.hd.chip;L.sand=!!p.hd.sand;L.fir=p.hd.fir;L.gir=!!p.hd.gir}}catch(e){}};
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
