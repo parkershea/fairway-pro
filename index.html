@@ -4190,6 +4190,36 @@ M.addEventListener('click',e=>{const t=e.target.closest('[data-k40]');if(!t)retu
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#modal [data-k40]');if(!t)return;const a=t.dataset.k40;
  if(a==='clr'){K40.tempo.h=[];K40.tempo.best=0;LS.set('fp_k40t',K40.tempo);k40Modal()}},true);
 
+// p41: world course records (best 18-hole round per course), stored in the league Firebase project
+const K41={db:'https://fairway-pro-league-default-rtdb.firebaseio.com',bad:0};
+function k41Slug(i){return String(COURSES[i].name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+async function k41Get(slug){const r=await fetch(`${K41.db}/records${slug?'/'+slug:''}.json`);if(!r.ok)throw new Error('get '+r.status);return r.json()}
+async function k41Try(){
+ const me=S.players&&(S.players.find(p=>p.me)||S.players[0]);
+ if(!me||!S.holes||S.holes.length!==18||!['quick','vs','career'].includes(S.mode)||S.online||(S.daily&&S.daily.prac))return;
+ const n=18,s=tot(me,n);if(!(s>=36&&s<=200))return;
+ const slug=k41Slug(S.ci),P=prof(),cur=await k41Get(slug).catch(()=>null),old=cur&&cur.round;
+ if(old&&old.s<=s)return;
+ const e={s,n:String(P.name||'Player').slice(0,16),t:Date.now(),p:olPid(),d:Number.isFinite(toPar(me,n))?toPar(me,n):0};
+ const r=await fetch(`${K41.db}/records/${slug}/round.json`,{method:'PUT',body:JSON.stringify(e)});
+ if(!r.ok){K41.bad=1;return}
+ const mb=document.querySelector('#modal .mbox');
+ const html=`<div style="margin:10px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(212,175,55,.28),rgba(212,175,55,.08));border:1px solid rgba(212,175,55,.6);font-weight:700">🌍 NEW WORLD RECORD · ${esc(COURSES[S.ci].name)} · ${s} ${old?`<span style="opacity:.7;font-weight:500">(beat ${esc(old.n)}'s ${old.s})</span>`:''}</div>`;
+ if(mb){const h=mb.querySelector('h2,h1');if(h)h.insertAdjacentHTML('afterend',html);else mb.insertAdjacentHTML('afterbegin',html)}
+ try{sfx.cheer()}catch(e){}toast('World record!',2500)}
+const k41ER=endRound;endRound=function(t){k41ER(t);try{k41Try().catch(()=>{})}catch(e){}};
+async function k41Menu(){
+ modal(`<h2>World records</h2><div class="sm">Best 18-hole round on each course, from every player. Beat one in a Quick round, vs. or Career round to take it.</div><div id="k41l" class="sm" style="margin:12px 0">Loading…</div><div class="mact"><button class="p" data-go="close">Done</button></div>`);
+ let j=null,err=0;try{j=await k41Get('')}catch(e){err=1}
+ const el=document.getElementById('k41l');if(!el)return;
+ if(err){el.innerHTML='World records are offline right now. Try again later.';return}
+ j=j||{};const mine=LS.get('fp_k41mine',{});
+ el.innerHTML=COURSES.map((c,i)=>{const s=k41Slug(i),r=j[s]&&j[s].round;
+  return `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1)"><span><b>${esc(c.name)}</b></span><span>${r?`<b style="color:#f7d574">${r.s}</b> <span style="opacity:.75">${r.d>0?'+'+r.d:r.d===0?'E':r.d} · ${esc(r.n||'Player')}</span>`:'<span style="opacity:.55">No record yet, be the first</span>'}</span></div>`}).join('')}
+const k41B=k39Build;k39Build=function(){k41B();try{const dr=document.querySelector('.k39dr');if(!dr||dr.querySelector('[data-k41]'))return;const ref=dr.querySelector('[data-k40=tempo]')||[...dr.querySelectorAll('.row')].find(b=>/Controls/.test(b.textContent));
+ const b=document.createElement('button');b.className='row';b.dataset.k41='1';b.innerHTML='<div><b>World records</b><span>Best round on every course</span></div><span class="ar">›</span>';if(ref)ref.before(b);else dr.appendChild(b)}catch(e){}};
+M.addEventListener('click',e=>{const t=e.target.closest('[data-k41]');if(!t)return;e.stopPropagation();k41Menu()},true);
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
