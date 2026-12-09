@@ -4220,6 +4220,137 @@ const k41B=k39Build;k39Build=function(){k41B();try{const dr=document.querySelect
  const b=document.createElement('button');b.className='row';b.dataset.k41='1';b.innerHTML='<div><b>World records</b><span>Best round on every course</span></div><span class="ar">›</span>';if(ref)ref.before(b);else dr.appendChild(b)}catch(e){}};
 M.addEventListener('click',e=>{const t=e.target.closest('[data-k41]');if(!t)return;e.stopPropagation();k41Menu()},true);
 
+// p42: published green breaks for every sourced hole, believable tilts for the rest, hills outside the fairway, rounded fairway starts
+// ---- 1. green fall lines (F front/tee side, B back, L left, R right, as the player faces the green; number = severity) ----
+const K42GT={
+ 0:{0:'F1.3',1:'R1.3',2:'L1.4',3:'F',4:'F1.5',5:'FL1.2',8:'F1.4',9:'FL1.4',10:'FL1.2',13:'BR1.4',15:'L1.4',17:'F1.2'},
+ 1:{0:'FR1.3',2:'L1.1',4:'FL1.2',7:'F1.5',9:'R1.5',10:'F1.5',14:'L1.5',15:'FL1.3'},
+ 2:{2:'FL',5:'FL',6:'B1.5',8:'BR1.3',12:'L1.3',15:'BR1.2'},
+ 3:{3:'F1.4',6:'R1.2',7:'B',9:'B',10:'F1.5',11:'F',13:'BL1.2',16:'BR1.3'},
+ 4:{5:'L1.2',7:'L1.4',14:'F1.4'},
+ 5:{10:'L1.3'},
+ 6:{1:'BL1.4',2:'F'},
+ 7:{1:'L1.5',2:'B',3:'B1.2',4:'FL1.3',8:'B.9',11:'B1.5',12:'F1.5',14:'FL1.2'},
+ 8:{0:'FL1.5',1:'L1.2',2:'L1.3',3:'L1.2',4:'L1.2',5:'L1.5',6:'L1.2',7:'R1.1',15:'R1.5'}};
+for(const ci in K42GT){const c=COURSES[ci];if(!c||c.custom)continue;for(const hi in K42GT[ci]){const q=c.holes[hi];if(q)q.gt=K42GT[ci][hi]}}
+// holes with no published description keep the terrain-derived tilt (water, cross slope, uphill/downhill) but never flatter than a real green;
+// where the terrain rules found nothing, a seeded front-biased tilt is used so every green has a read
+const k42Gen=genHole;genHole=function(ci,hi){const H=k42Gen(ci,hi);try{
+ const c=COURSES[ci],sp=H&&!H.range&&c&&c.holes&&c.holes[hi];if(!sp||sp.gt||c.custom||!H.green)return H;
+ const g=H.green,th=H.th,b=th.gs*(th.gsm||1)*1.15,m=Math.hypot(g.sx,g.sz)/b;
+ if(m>.45){if(m<.95){const k=.95/m;g.sx*=k;g.sz*=k}return H}
+ const R=mulberry((c.seed||7)*977+hi*131+7),u=R(),v=R(),w=R();
+ let fb=u<.72?-(.35+.65*v):(.15+.45*v),rl=(w-.5)*1.7;const mm=Math.hypot(fb,rl)||1,mag=.9+R()*.35,k=mag/mm,rx=-g.dz,rz=g.dx;fb*=k;rl*=k;
+ g.sx=-(fb*g.dx+rl*rx)*b;g.sz=-(fb*g.dz+rl*rz)*b}catch(e){}return H};
+// ---- 2. terrain: hills outside the fairway, rounded fairway start ----
+const K42A=[4.8,3.8,2.9,4.1,4.8,5.8,6.4,5.1,6.8],K42M=[.09,.09,.12,.17,.09,.1,.1,.09,.09];
+const k42Pr=probe;probe=function(H,x,z){const r=k42Pr(H,x,z);try{
+ if(!H||H.range||!H.bb)return r;const s=r.s,n=r.n;
+ if(s===FAIR&&H.fw0<1e8){const w0=hw(H,n.s),t=(n.s-H.fw0)/22;if(t<1&&n.d>w0*Math.sqrt(Math.max(0,1-(1-Math.max(0,t))*(1-Math.max(0,t)))))r.s=ROUGH;return r}
+ if(s!==ROUGH&&s!==HEAVY&&s!==OOB)return r;
+ const w0=hw(H,n.s),d=n.d-w0;if(d<10)return r;
+ let f=sstep(8,38,d);if(f<=.001)return r;
+ f*=sstep(2.6,4.2,r.gn);const tn=ell(H.tee,x,z);f*=sstep(2,3.4,tn);if(f<=.001)return r;
+ for(const bk of H.bunkers){const e=ell(bk,x,z);if(e<2.4)f=Math.min(f,sstep(1.3,2.4,e))}
+ for(const p of H.ponds){const e=ell(p,x,z);if(e<2.8)f=Math.min(f,sstep(1.3,2.8,e))}
+ for(const q of H.seas){if(n.s<q.a-70||n.s>q.b+70)continue;const l=n.lat*q.side;if(l>q.off-70)f=Math.min(f,1-sstep(q.off-70,q.off-26,l))}
+ if(H.sb!=null){const t=(x-H.green.x)*H.green.dx+(z-H.green.z)*H.green.dz;if(t>H.sb-70)f=Math.min(f,1-sstep(H.sb-70,H.sb-26,t))}
+ for(const dp of H.dips){const dd=Math.hypot(x-dp.x,z-dp.z);if(dd<dp.r*3)f=Math.min(f,sstep(dp.r*1.6,dp.r*3,dd))}
+ if(H.seaY!=null)f=Math.min(f,sstep(H.seaY+.3,H.seaY+4.5,r.h));
+ const bb=H.bb,ed=Math.min(x-bb.x0,bb.x1-x,z-bb.z0,bb.z1-z);f*=sstep(24,54,ed);if(f<=.001)return r;
+ const A=K42A[H.ci]!=null?K42A[H.ci]:2.6,sd=H.seed,big=vnoise(x/72,z/72,sd+211)*.7+vnoise(x/38,z/38,sd+223)*.3,mound=vnoise(x/17,z/17,sd+233);
+ r.h+=f*A*(big+(K42M[H.ci]||.09)*mound*sstep(8,26,d));return r}catch(e){return r}};
+
+// p43: neighbouring holes visible beside the one you are playing
+const k43B3=build3D;build3D=function(){
+ let NB=[];
+ try{NB=k43Pick()}catch(e){NB=[]}
+ try{if(NB.length)k43Clear(NB)}catch(e){}
+ k43B3.apply(this,arguments);
+ try{if(NB.length&&holeG)k43Draw(NB)}catch(e){}
+};
+function k43Xf(o,x,z){const X=x-o.ax,Z=z-o.az;return[o.tx+X*o.c-Z*o.s,o.tz+X*o.s+Z*o.c]}
+function k43Dir(o,dx,dz){return[dx*o.c-dz*o.s,dx*o.s+dz*o.c]}
+function k43Pick(){
+ if(!H||H.range||H.ci==null||!COURSES[H.ci]||!H.path||H.path.length<4)return[];
+ const C=COURSES[H.ci],n=C.holes.length,bb=H.bb,A=H.path,hwc=H.fwW*1.35+2,out=[],used={};
+ const cx=Math.atan2(A[A.length-1].z-A[0].z,A[A.length-1].x-A[0].x);
+ const cand=[1,-1,2,-2,3,-3].map(d=>(H.hi+d+n*3)%n).filter(i=>i!==H.hi);
+ const hasT=new Set([]);
+ for(const side of[-1,1]){
+  let done=false;
+  for(const hi of cand){if(done)break;if(used[hi])continue;
+   const NH=genHole(H.ci,hi);if(!NH||NH.range)continue;const P=NH.path,L=P.length;
+   const nA=Math.atan2(P[L-1].z-P[0].z,P[L-1].x-P[0].x);
+   for(const rev of[side<0,side>0]){if(done)break;
+    for(const off of[84,76,92,68]){if(done)break;
+     for(const f of[.5,.35,.65,.25,.75]){
+      const q=A[Math.min(A.length-1,Math.floor(A.length*f))],th=cx-nA+(rev?Math.PI:0);
+      const a0=P[Math.floor(L*(rev?1-f:f))],o={ax:a0.x,az:a0.z,tx:q.x-q.dz*side*off,tz:q.z+q.dx*side*off,c:Math.cos(th),s:Math.sin(th)};
+      let ins=0,bad=0;
+      for(let i=0;i<L;i+=3){const p=P[i],[x,z]=k43Xf(o,p.x,p.z);
+       if(x<bb.x0+10||x>bb.x1-10||z<bb.z0+10||z>bb.z1-10)continue;ins++;
+       const r=probe(H,x,z);
+       if(r.s===WATER||r.s===SAND||r.s===GREEN||r.s===FRINGE||r.s===TEE||r.s===FAIR||r.n.d<hwc+34)bad++;
+       if(H.seaY!=null&&r.h<H.seaY+.6)bad++}
+      if(ins>=4&&!bad){out.push({NH,o,hi});used[hi]=1;done=true;break}}}}
+  }
+ }
+ return out}
+function k43Clear(NB){
+ const keep=[];
+ for(const t of H.trees){let hit=false;
+  for(const b of NB){const NH=b.NH,P=NH.path;
+   for(let i=0;i<P.length;i+=2){const[x,z]=k43Xf(b.o,P[i].x,P[i].z),d=Math.hypot(t.x-x,t.z-z);if(d<NH.fwW*1.2+9){hit=true;break}}
+   if(hit)break;
+   const g=NH.green,[gx,gz]=k43Xf(b.o,g.x,g.z);if(Math.hypot(t.x-gx,t.z-gz)<Math.max(g.ra,g.rl)+10){hit=true;break}}
+  if(!hit)keep.push(t)}
+ H.trees=keep}
+function k43Mesh(pos,col3,idx,lift){
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));if(col3)g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(col3),3));g.setIndex(idx);g.computeVertexNormals();
+ return g}
+function k43Draw(NB){
+ const th=H.th,bb=H.bb,okp=(x,z)=>x>bb.x0+4&&x<bb.x1-4&&z>bb.z0+4&&z<bb.z1-4;
+ const cF=col(th.fair),cR=col(th.rough),cG=col(th.green),cS=col(th.sand),cT=col(th.fair);
+ const mat=(vc,c,po)=>new THREE.MeshStandardMaterial({vertexColors:!!vc,color:vc?0xffffff:c,roughness:.93,polygonOffset:true,polygonOffsetFactor:-po,polygonOffsetUnits:-po});
+ const add=(g,m)=>{const me=new THREE.Mesh(g,m);me.receiveShadow=true;holeG.add(me)};
+ for(const b of NB){const NH=b.NH,o=b.o,P=NH.path;
+  const hh=(x,z)=>probe(H,x,z).h;
+  // fairway + rough cut ribbons
+  if(NH.fw0<1e8){
+   for(const[wmul,add2,c,po,lift,stripe]of[[1,6,cR,1,.05,0],[1,0,cF,2,.09,1]]){
+    const pos=[],cl=[],idx=[];let k=0,last=-99,pok=false;
+    for(let i=0;i<P.length;i+=2){const p=P[i];if(p.s<NH.fw0-6||p.s>NH.fw1+4)continue;if(p.s-last<5)continue;last=p.s;
+     const w=(hw(NH,p.s)+add2)*wmul,dir=k43Dir(o,p.dx,p.dz),[x,z]=k43Xf(o,p.x,p.z);
+     const sh=stripe?((Math.floor(p.s/9)&1)?1.1:.9):1;
+     const ok=okp(x,z);
+     for(const u of[-1,0,1]){const px=x+(-dir[1])*u*w,pz=z+dir[0]*u*w;pos.push(px,hh(px,pz)+lift,pz);cl.push(c.r*sh,c.g*sh,c.b*sh)}
+     if(k>0&&ok&&pok){const a=(k-1)*3,b2=k*3;for(let j=0;j<2;j++){idx.push(a+j,a+j+1,b2+j,a+j+1,b2+j+1,b2+j)}}
+     pok=ok;k++}
+    if(idx.length)add(k43Mesh(pos,cl,idx),mat(1,0,po))}
+  }
+  // tee box
+  {const t=NH.tee,[x,z]=k43Xf(o,t.x,t.z),d=k43Dir(o,t.dx,t.dz);if(okp(x,z))k43Fan(x,z,t.ra*1.3,t.rl*1.2,d[0],d[1],cF,.1,hh,4,3,add,mat)}
+  // green: fringe collar then green
+  {const g=NH.green,[x,z]=k43Xf(o,g.x,g.z),d=k43Dir(o,g.dx,g.dz);
+   if(okp(x,z)){k43Fan(x,z,g.ra+2.2,g.rl+2.2,d[0],d[1],new THREE.Color((cF.r+cG.r)/2,(cF.g+cG.g)/2,(cF.b+cG.b)/2),.08,hh,28,3,add,mat);
+    k43Fan(x,z,g.ra,g.rl,d[0],d[1],cG,.11,hh,28,4,add,mat);
+    const[px,pz]=k43Xf(o,NH.pin.x,NH.pin.z);makeFlag(px,hh(px,pz)+.11,pz,th.flag,holeG,false)}}
+  // bunkers
+  for(const bk of NH.bunkers){const[x,z]=k43Xf(o,bk.x,bk.z),d=k43Dir(o,bk.dx,bk.dz);if(okp(x,z))k43Fan(x,z,bk.ra,bk.rl,d[0],d[1],cS,.1,hh,16,5,add,mat)}
+  // that hole's own trees so it feels like a real neighbouring hole
+  try{const tl=[];for(const t of NH.trees){const[x,z]=k43Xf(o,t.x,t.z);if(!okp(x,z))continue;
+    const r=probe(H,x,z);if(r.n.d<H.fwW*1.35+24||r.s===WATER||r.s===SAND||r.s===GREEN||r.s===FRINGE||r.s===FAIR)continue;
+    tl.push(Object.assign({},t,{x,z,y:r.h}))}
+   if(tl.length)addTrees(tl,holeG)}catch(e){}
+ }
+}
+function k43Fan(x,z,ra,rl,dx,dz,c,lift,hh,seg,po,add,mat){
+ const pos=[x,hh(x,z)+lift,z],idx=[];
+ for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,u=Math.cos(a)*ra,v=Math.sin(a)*rl,px=x+dx*v-dz*u,pz=z+dz*v+dx*u;pos.push(px,hh(px,pz)+lift,pz)}
+ for(let i=0;i<seg;i++)idx.push(0,1+(i+1)%seg,1+i);
+ const g=k43Mesh(pos,null,idx);add(g,mat(0,c,po))}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
