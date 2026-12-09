@@ -166,7 +166,7 @@ function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u
 function fbm(x,y,s){return vnoise(x,y,s)*.6+vnoise(x*2.1,y*2.1,s+7)*.28+vnoise(x*4.3,y*4.3,s+13)*.12}
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(6.2832*Math.random())}
 const col=h=>new THREE.Color(h).convertSRGBToLinear();
-const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');const cn=n=>Math.round(n/1000).toLocaleString('en-US')+' coins';
 
 // ---------- game data ----------
 const TEE=0,FAIR=1,ROUGH=2,HEAVY=3,SAND=4,GREEN=5,FRINGE=6,WATER=7,OOB=8;
@@ -972,7 +972,7 @@ function scorecard(final,fromMenu){const n=fromMenu?S.k:S.k+1,c=COURSES[S.ci];
  endRound(t)}
 function endRound(table){const n=S.holes.length,me=S.players[0],c=COURSES[S.ci];let head='Round complete',sub=`${esc(c.name)} · ${n} holes`;
  if(S.mode==='career'){const P=prof(),ev=EVENTS[P.event%EVENTS.length],r=1+S.players.filter(q=>toPar(q,n)<toPar(me,n)).length,ties=S.players.filter(q=>toPar(q,n)===toPar(me,n)).length,prize=Math.round(ev.purse*PRIZE[Math.min(r-1,29)]);
-  P.money+=prize;P.earned=(P.earned||0)+prize;if(r===1)P.wins++;P.hist.push({e:P.event,pos:(ties>1?'T':'')+r,tp:toPar(me,n),prize});P.event++;LS.set('fp_career',P);
+  P.win=(P.win||0)+Math.round(prize/1000);P.earned=(P.earned||0)+prize;if(r===1)P.wins++;P.hist.push({e:P.event,pos:(ties>1?'T':'')+r,tp:toPar(me,n),prize});P.event++;LS.set('fp_career',P);
   head=r===1?(ties>1?`Tied for the lead`:`Champion!`):`Finished ${ties>1?'T':''}${r}${['st','nd','rd'][((r+90)%100-10)%10-1]||'th'}`;sub=`${esc(ev.name)} · ${fmtPar(toPar(me,n))} · Prize ${money(prize)}`;if(r===1)sfx.cheer()}
  else if(S.mode==='vs'){const best=Math.min(...S.players.map(p=>toPar(p,n))),w=S.players.filter(p=>toPar(p,n)===best);head=w.length>1?'It’s a tie':w[0].me?'You win!':`${esc(w[0].name)} wins`;sub=`You shot ${tot(me,n)} (${fmtPar(toPar(me,n))})`}
  else if(S.mode==='mp'){const best=Math.min(...S.players.map(p=>tot(p,n))),w=S.players.filter(p=>tot(p,n)===best);head=w.length>1?'It’s a tie':`${esc(w[0].name)} wins`}
@@ -1095,7 +1095,7 @@ function modal(html){const m=$('#modal');m.innerHTML=`<div class="mbox">${html}<
 function home(){S.rid++;S.phase='menu';S.mode=null;if(!H||H.range||H.ci!==1){H=genHole(1,0);build3D();applyWeather('sunny')}ball.visible=false;golfer.visible=false;arcMesh.visible=ribMesh.visible=ring.visible=ringDot.visible=false;M.className='';cam.clearViewOffset();$('#stats').hidden=true;
  openMenu(`<div class="home"><div class="logo">FAIRWAY<b>PRO</b></div><p class="tag">Realistic 3D golf · 9 original courses · 162 holes</p><div class="mbtns">
  <button class="mb primary" data-go="quick"><div class="h">Quick round</div><div class="d">Any course, 3 to 18 holes</div></button>
- <button class="mb" data-go="career"><div class="h">Career tour</div><div class="d">Win purses, buy better clubs</div></button>
+ <button class="mb" data-go="career"><div class="h">Career tour</div><div class="d">Win purses and trophies</div></button>
  <button class="mb" data-go="vs"><div class="h">Vs computer</div><div class="d">Up to 3 AI golfers</div></button>
  <button class="mb" data-go="mp"><div class="h">Local multiplayer</div><div class="d">Pass and play, 2–4 players</div></button>
  <button class="mb" data-go="range"><div class="h">Driving range</div><div class="d">Dial in every club</div></button>
@@ -1117,9 +1117,9 @@ function setup(mode){S.mode=mode;SU.names[0]=prof().name||'';const title={quick:
  <button class="go" data-go="start">Tee off</button>`)}
 function career(){const P=prof(),ev=EVENTS[P.event%EVENTS.length],c=COURSES[ev.ci];
  openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Career tour</h2></div>
- <div class="kpis card"><div class="kpi"><div class="v">${money(P.money)}</div><div class="k">Career earnings</div></div><div class="kpi"><div class="v">${P.wins}</div><div class="k">Wins</div></div><div class="kpi"><div class="v">${P.hist.length}</div><div class="k">Events played</div></div><div class="kpi"><div class="v">${SETS[P.set].name.split(' ')[1]}</div><div class="k">Club set</div></div></div>
+ <div class="kpis card"><div class="kpi"><div class="v">${(P.win||0).toLocaleString('en-US')}</div><div class="k">Winnings (coins)</div></div><div class="kpi"><div class="v">${P.wins}</div><div class="k">Wins</div></div><div class="kpi"><div class="v">${P.hist.length}</div><div class="k">Events played</div></div><div class="kpi"><div class="v">${SETS[P.set].name.split(' ')[1]}</div><div class="k">Club set</div></div></div>
  <h3>Next event</h3><div class="card"><div class="big">${ev.name}</div><div class="sm">${c.name} · ${c.loc} · front nine · 30-player field · purse ${money(ev.purse)} · winner gets ${money(ev.purse*PRIZE[0])}</div><button class="go" data-go="cplay" style="margin-bottom:0">Play event</button></div>
- <h3>Pro shop</h3><div class="shop">${SETS.map((s,i)=>{const own=P.owned.includes(i);return`<div class="card"><div class="big" style="font-size:24px">${s.name}</div><div class="sm">${s.d}</div><div class="sm" style="margin-top:4px">${s.cost?money(s.cost):'Free'}</div><button data-buy="${i}" ${P.set===i||(!own&&P.money<s.cost)?'disabled':''}>${P.set===i?'Equipped':own?'Equip':P.money<s.cost?'Not enough money':'Buy'}</button></div>`}).join('')}</div>
+ <h3>Pro shop</h3><div class="shop">${SETS.map((s,i)=>{const own=P.owned.includes(i);return`<div class="card"><div class="big" style="font-size:24px">${s.name}</div><div class="sm">${s.d}</div><div class="sm" style="margin-top:4px">${s.cost?cn(s.cost):'Free'}</div><button data-buy="${i}" ${P.set===i||(!own&&P.money<s.cost)?'disabled':''}>${P.set===i?'Equipped':own?'Equip':P.money<s.cost?'Not enough money':'Buy'}</button></div>`}).join('')}</div>
  <h3>Schedule</h3><div class="sched">${EVENTS.map((e,i)=>{const h=[...P.hist].reverse().find(x=>x.e%EVENTS.length===i&&Math.floor(x.e/EVENTS.length)===Math.floor(P.event/EVENTS.length));return`<div class="ev${i===P.event%EVENTS.length?' now':''}"><span>${i+1}. ${e.name}</span><span class="sm">${COURSES[e.ci].loc}</span><span class="r">${h?`${h.pos} · ${fmtPar(h.tp)} · ${money(h.prize)}`:money(e.purse)}</span></div>`}).join('')}</div>
  <div class="mfoot"><button class="link" data-go="creset">Reset career</button></div>`)}
 function lockerView(){const w=innerWidth,h=innerHeight;if(w>700)cam.setViewOffset(w,h,Math.min(200,w*.16),0,w,h);else cam.setViewOffset(w,h,0,h*.24,w,h)}
@@ -1154,7 +1154,7 @@ M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;a
  if(t.dataset.av){const a=AV();a[t.dataset.av]=+t.dataset.i;LS.set('fp_av',a);buildGolfer();placeGolfer();applyAvatar();return locker()}
  if(t.dataset.ci!=null){SU.ci=+t.dataset.ci;M.querySelectorAll('.cc').forEach(b=>b.classList.toggle('sel',b===t));return}
  if(t.dataset.k){SU[t.dataset.k]=isNaN(+t.dataset.v)?t.dataset.v:+t.dataset.v;if(t.dataset.k==='np')return setup('mp');t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
- if(t.dataset.buy!=null){const P=prof(),i=+t.dataset.buy;if(!P.owned.includes(i)){if(P.money<SETS[i].cost)return;P.money-=SETS[i].cost;P.owned.push(i)}P.set=i;LS.set('fp_career',P);return career()}
+ if(t.dataset.buy!=null){const P=prof(),i=+t.dataset.buy;if(!P.owned.includes(i)){const c1=Math.round(SETS[i].cost/1000);if(P.money<c1)return;P.money-=c1;P.owned.push(i)}P.set=i;LS.set('fp_career',P);return career()}
  const g=t.dataset.go;if(!g)return;
  if(g==='home')home();else if(g==='locker')locker();else if(g==='quick'||g==='vs'||g==='mp')setup(g);else if(g==='career')career();else if(g==='how')how();
  else if(g==='gfx'){Q=Q>1?1:2;LS.set('fp_q',Q);applyQuality();home()}
@@ -1435,12 +1435,12 @@ const pkCareer=career;career=function(){pkCareer();const P=prof(),ev=EVENTS[P.ev
 function pkMajor(ev){return/Spring Classic|Links Open/.test(ev.name)}
 function pkShopHTML(){const own=pkCosOwn(),eq=pkCosEq(),P=prof();let h='<h3>Cosmetics</h3><p class="sm">Spend prize money on ball colours, tracer trails and putter heads.</p>';
  for(const[cat,label]of[['ball','Ball colours'],['tracer','Tracer trails'],['putter','Putter heads']]){h+=`<h4>${label}</h4><div class="bgrid">`+COS[cat].map((it,i)=>{const o=own[cat].includes(i),on=eq[cat]===i;
-  return`<div class="bdg${on?' on':''}"><b><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${it.c};margin-right:6px;vertical-align:middle"></span>${it.n}</b>${o?`<button class="pkbtn" data-pk="${on?'un':'eq'}:${cat}:${i}">${on?'Unequip':'Equip'}</button>`:`<button class="pkbtn" data-pk="buy:${cat}:${i}" ${P.money<it.p?'disabled':''}>${money(it.p)}</button>`}</div>`}).join('')+'</div>'}
+  return`<div class="bdg${on?' on':''}"><b><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${it.c};margin-right:6px;vertical-align:middle"></span>${it.n}</b>${o?`<button class="pkbtn" data-pk="${on?'un':'eq'}:${cat}:${i}">${on?'Unequip':'Equip'}</button>`:`<button class="pkbtn" data-pk="buy:${cat}:${i}" ${(P.win||0)<Math.round(it.p/1000)?'disabled':''}>${cn(it.p)}</button>`}</div>`}).join('')+'</div>'}
  return h}
 M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.pk)return;au();pkAct(t.dataset.pk)});
 function pkAct(a){const[k,x,y]=a.split(':');
  if(k==='buy'||k==='eq'||k==='un'){const own=pkCosOwn(),eq=pkCosEq(),P=prof(),i=+y;
-  if(k==='buy'){const it=COS[x][i];if(P.money<it.p||own[x].includes(i))return;P.money-=it.p;LS.set('fp_career',P);own[x].push(i);LS.set('fp_cos',own);eq[x]=i}else if(k==='eq')eq[x]=i;else eq[x]=null;
+  if(k==='buy'){const it=COS[x][i];if((P.win||0)<Math.round(it.p/1000)||own[x].includes(i))return;P.win-=Math.round(it.p/1000);LS.set('fp_career',P);own[x].push(i);LS.set('fp_cos',own);eq[x]=i}else if(k==='eq')eq[x]=i;else eq[x]=null;
   LS.set('fp_coseq',eq);applyAvatar();return career()}
  if(a==='daily')return pkDailyMenu();if(a==='moments')return pkMomentsMenu();if(a==='short')return pkShortMenu();if(a==='design')return pkDesigner();
  if(a==='bag')return pkBagMenu();if(a==='trophy')return pkTrophy();
@@ -1780,17 +1780,17 @@ const SPONS=[{id:'fair',n:'Fairway Apparel',d:'$400,000 for hitting 70% or more 
  {id:'eag',n:'Eagle Optics',d:'$500,000 for making an eagle',b:500000,t:(e)=>e.eag>=1},
  {id:'top',n:'Summit Clubs',d:'$600,000 for a top-10 finish',b:600000,t:(e,r)=>r<=10}];
 function pkSponsorHTML(){const P=prof();return'<h3>Sponsor contract</h3><p class="sm">Sign one sponsor. It pays a bonus at the end of any event where you hit the milestone.</p><div class="bgrid">'+SPONS.map(s=>`<div class="bdg${P.spon===s.id?' on':''}"><b>${s.n}</b>${s.d}<br><button class="pkbtn" data-pk="spon:${s.id}">${P.spon===s.id?'Drop sponsor':'Sign'}</button></div>`).join('')+'</div>'}
-function pkWearHTML(){const w=LS.get('fp_wear',0),P=prof();return`<h3>Club care</h3><div class="card"><div class="sm">Rounds on this set since the last regrip: <b>${w}</b> · perfect-timing window ${Math.round(Math.max(.7,1-w*.025)*100)}%</div><button class="pkbtn" data-pk="regrip" ${w===0||P.money<75000?'disabled':''}>Regrip &amp; loft check · ${money(75000)}</button></div>`}
+function pkWearHTML(){const w=LS.get('fp_wear',0),P=prof();return`<h3>Club care</h3><div class="card"><div class="sm">Rounds on this set since the last regrip: <b>${w}</b> · perfect-timing window ${Math.round(Math.max(.7,1-w*.025)*100)}%</div><button class="pkbtn" data-pk="regrip" ${w===0||P.money<75?'disabled':''}>Regrip &amp; loft check · 75 coins</button></div>`}
 M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.pk)return;const a=t.dataset.pk,[k,x]=a.split(':');
  if(k==='spon'){const P=prof();P.spon=P.spon===x?null:x;LS.set('fp_career',P);career()}
- else if(a==='regrip'){const P=prof();if(P.money<75000)return;P.money-=75000;LS.set('fp_career',P);LS.set('fp_wear',0);S.wear=0;career();toast('Grips replaced, lofts checked',1800)}
+ else if(a==='regrip'){const P=prof();if(P.money<75)return;P.money-=75;LS.set('fp_career',P);LS.set('fp_wear',0);S.wear=0;career();toast('Grips replaced, lofts checked',1800)}
  else if(a==='party')pkPartyMenu();else if(a==='partygo')pkPartyStart();
  else if(a==='dsadd')pkCourseAdd();else if(a==='dscplay')pkCoursePlay();else if(a==='dsclr'){LS.set('fp_dcourse',[]);pkDesigner()}});
 const pkCH5=commitHole;commitHole=function(p,sc){if(S.mode==='career'&&p.me&&p.hd&&S.ev){const d=sc-H.par;if(H.par>=4){S.ev.firA++;if(p.hd.fir)S.ev.fir++}if(d<=-1)S.ev.under++;if(d<=-2)S.ev.eag++}pkCH5(p,sc)};
 const pkER5=endRound;endRound=function(table){pkER5(table);const n=S.holes.length,me=S.players.find(p=>p.me);if(!me||['range','moment','pputt','party'].includes(S.mode))return;
  if(n>=3){S.wear=(S.wear||0)+1;LS.set('fp_wear',S.wear)}
  if(S.mode==='career'&&S.ev){const P=prof(),sp=SPONS.find(s=>s.id===P.spon),r=1+S.players.filter(q=>toPar(q,n)<toPar(me,n)).length;
-  if(sp&&sp.t(S.ev,r)){P.money+=sp.b;P.earned=(P.earned||0)+sp.b;LS.set('fp_career',P);const act=$('#modal .mact');if(act)act.insertAdjacentHTML('beforebegin',`<p style="font-weight:700;color:#e8c35a">${sp.n} bonus: ${money(sp.b)}</p>`)}}};
+  if(sp&&sp.t(S.ev,r)){P.win=(P.win||0)+Math.round(sp.b/1000);P.earned=(P.earned||0)+sp.b;LS.set('fp_career',P);const act=$('#modal .mact');if(act)act.insertAdjacentHTML('beforebegin',`<p style="font-weight:700;color:#e8c35a">${sp.n} bonus: ${money(sp.b)}</p>`)}}};
 // ---------- multi-hole custom courses ----------
 function pkDGet(){return LS.get('fp_dcourse',[])}
 function pkSpecOf(d){const sv={dsT:SU.dsT,dsP:SU.dsP,dsY:SU.dsY,dsB:SU.dsB,dsK:SU.dsK,dsW:SU.dsW,dsE:SU.dsE};Object.assign(SU,d);const sp=pkDesSpec();Object.assign(SU,sv);return sp}
@@ -1997,10 +1997,10 @@ const pkBallOwn=()=>Object.assign({own:[0],eq:0},LS.get('fp_ballt',{}));
 function pkBall(){const o=pkBallOwn();return BALLS[o.eq]||BALLS[0]}
 const pkSetOfA=setOf;setOf=function(p){const s=pkSetOfA(p),b=pkBall();return b.dist===1?s:{...s,dist:s.dist*b.dist}};
 const pkShop2=pkShopHTML;pkShopHTML=function(){const o=pkBallOwn(),P=prof();let h='<h3>Golf balls</h3><p class="sm">Tour balls spin back on steep greens. Distance balls release forward.</p><div class="bgrid">'+BALLS.map(b=>{const own=o.own.includes(b.id),on=o.eq===b.id;
-  return`<div class="bdg${on?' on':''}"><b>${b.n}</b><span class="sm">${b.d}</span>${own?`<button class="pkbtn" data-pk="ball:${b.id}">${on?'Equipped':'Equip'}</button>`:`<button class="pkbtn" data-pk="ballbuy:${b.id}" ${P.money<b.p?'disabled':''}>${money(b.p)}</button>`}</div>`}).join('')+'</div>';return pkShop2()+h};
+  return`<div class="bdg${on?' on':''}"><b>${b.n}</b><span class="sm">${b.d}</span>${own?`<button class="pkbtn" data-pk="ball:${b.id}">${on?'Equipped':'Equip'}</button>`:`<button class="pkbtn" data-pk="ballbuy:${b.id}" ${P.money<b.p/1000?'disabled':''}>${cn(b.p)}</button>`}</div>`}).join('')+'</div>';return pkShop2()+h};
 const pkActA=pkAct;pkAct=function(a){const[k,x]=a.split(':');
  if(k==='ball'){const o=pkBallOwn();o.eq=+x;LS.set('fp_ballt',o);return career()}
- if(k==='ballbuy'){const o=pkBallOwn(),P=prof(),b=BALLS[+x];if(P.money<b.p||o.own.includes(b.id))return;P.money-=b.p;LS.set('fp_career',P);o.own.push(b.id);o.eq=b.id;LS.set('fp_ballt',o);return career()}
+ if(k==='ballbuy'){const o=pkBallOwn(),P=prof(),b=BALLS[+x];if(P.money<b.p/1000||o.own.includes(b.id))return;P.money-=b.p/1000;LS.set('fp_career',P);o.own.push(b.id);o.eq=b.id;LS.set('fp_ballt',o);return career()}
  return pkActA(a)};
 
 // ---------- out of bounds stakes, provisional ball, lost ball ----------
@@ -2381,7 +2381,7 @@ function pkVaultGo(i){const v=VAULT[i],par=COURSES[v[2]].pars[v[3]];pkChalGo({ci
 // ---- bounties ----
 function pkBounties(){const d=Math.floor(Date.now()/864e5),cl=LS.get('fp_bounty',{});return COURSES.slice(0,NC).map((c,ci)=>{const p3=c.pars.map((p,i)=>p===3?i:-1).filter(i=>i>=0);const hi=p3[(d+ci*3)%p3.length],key=ci+':'+hi;return{ci,hi,key,prize:100000+15000*((d+ci)%14),done:cl[key]===d,day:d}})}
 function pkBountyMenu(){const b=pkBounties();openMenu(`<div class="hdr"><button class="back" data-pk="chal" aria-label="Back">‹</button><h2>Hole-in-one bounties</h2></div><div class="sm">Make an ace on one of today's holes in any round and collect the bounty. Bounties change every day.</div><table class="pkt" style="margin-top:10px"><tr><th>Hole</th><th>Yards</th><th>Bounty</th></tr>${b.map(x=>`<tr><td>${esc(COURSES[x.ci].name)} ${x.hi+1}</td><td>${COURSES[x.ci].yards[x.hi]}</td><td>${x.done?'Collected':money(x.prize)}</td></tr>`).join('')}</table>`)}
-const pkCHD=commitHole;commitHole=function(p,score){pkCHD(p,score);try{if(p.me&&score===1&&H&&!H.range&&!['moment','pputt','party'].includes(S.mode)&&S.ci<NC&&!S.chal){const key=S.ci+':'+S.holes[S.k],b=pkBounties().find(x=>x.key===key&&!x.done);if(b){const cl=LS.get('fp_bounty',{});cl[key]=b.day;LS.set('fp_bounty',cl);const P=prof();P.money+=b.prize;LS.set('fp_career',P);pkAward('bounty');pkFans(500);setTimeout(()=>banner('Bounty collected',money(b.prize)),1500)}}}catch(e){}};
+const pkCHD=commitHole;commitHole=function(p,score){pkCHD(p,score);try{if(p.me&&score===1&&H&&!H.range&&!['moment','pputt','party'].includes(S.mode)&&S.ci<NC&&!S.chal){const key=S.ci+':'+S.holes[S.k],b=pkBounties().find(x=>x.key===key&&!x.done);if(b){const cl=LS.get('fp_bounty',{});cl[key]=b.day;LS.set('fp_bounty',cl);const P=prof();P.money+=Math.round(b.prize/1000);LS.set('fp_career',P);pkAward('bounty');pkFans(500);setTimeout(()=>banner('Bounty collected',money(b.prize)),1500)}}}catch(e){}};
 // ---- club fitting / levelling ----
 function pkCX(){return LS.get('fp_clubx',{xp:{},shaft:{}})}
 const pkLvl=ci=>Math.min(5,Math.floor(((pkCX().xp||{})[ci]||0)/40));
@@ -2389,9 +2389,9 @@ const pkShaftM={r:{d:1,w:1,n:'Regular'},s:{d:1.03,w:.92,n:'Stiff'},x:{d:.97,w:1.
 const pkWFD=winFor;winFor=function(ci,L,set){let w=pkWFD(ci,L,set);if(ci<0||ci>13)return w;const cx=pkCX(),sh=pkShaftM[(cx.shaft||{})[ci]||'r'];return w*(1+.03*pkLvl(ci))*sh.w};
 const pkSPD2=shotParams;shotParams=function(pw,dev){const r=pkSPD2(pw,dev),sh=pkShaftM[((pkCX().shaft||{})[S.club])||'r'];if(sh.d!==1&&S.club!==13){r.carry*=sh.d;r.v*=Math.sqrt(sh.d)}return r};
 const pkShXP=shoot;shoot=function(a,b){const ci=S.club;pkShXP(a,b);if(S.shot&&!S.shot.prac){const cx=pkCX();cx.xp=cx.xp||{};const before=Math.floor((cx.xp[ci]||0)/40);cx.xp[ci]=(cx.xp[ci]||0)+(S.shot.q==='Perfect'?2:1);LS.set('fp_clubx',cx);if(Math.floor(cx.xp[ci]/40)>before&&before<5)setTimeout(()=>toast(`${CLUBS[ci].name} reached level ${before+1}: a wider sweet spot`,3000),2400)}};
-function pkFitMenu(){const cx=pkCX(),P=prof();openMenu(`<div class="hdr"><button class="back" data-pk="chal" aria-label="Back">‹</button><h2>Club fitting</h2></div><div class="sm">Clubs level up with every shot (max level 5, a 3% wider sweet spot per level). Shafts: Regular is neutral, Stiff gains 3% distance but narrows the sweet spot by 8%, Soft loses 3% distance and widens it by 8%. Switching costs $25,000. You have ${money(P.money)}.</div>
+function pkFitMenu(){const cx=pkCX(),P=prof();openMenu(`<div class="hdr"><button class="back" data-pk="chal" aria-label="Back">‹</button><h2>Club fitting</h2></div><div class="sm">Clubs level up with every shot (max level 5, a 3% wider sweet spot per level). Shafts: Regular is neutral, Stiff gains 3% distance but narrows the sweet spot by 8%, Soft loses 3% distance and widens it by 8%. Switching costs 25 coins. You have ${Math.round(P.money).toLocaleString('en-US')} coins.</div>
  <table class="pkt" style="margin-top:10px"><tr><th>Club</th><th>Level</th><th>Shaft</th></tr>${CLUBS.slice(0,13).map((c,i)=>{const sh=(cx.shaft||{})[i]||'r';return`<tr><td>${c.name}</td><td>${pkLvl(i)}${pkLvl(i)<5?` <small>(${Math.floor((cx.xp||{})[i]||0)%40}/40)</small>`:' max'}</td><td>${['r','s','x'].map(k=>`<button class="pkb${sh===k?' on':''}" data-pk="cx:sh:${i}:${k}" style="padding:4px 8px;margin:0 2px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:${sh===k?'#e8c35a':'transparent'};color:${sh===k?'#1b1a10':'#fff'}">${pkShaftM[k].n[0]}</button>`).join('')}</td></tr>`}).join('')}</table>`)}
-function pkFitSet(i,k){const cx=pkCX(),P=prof(),cur=(cx.shaft||{})[i]||'r';if(cur===k)return;if(P.money<25000){toast('Not enough money for a re-shaft',2000);return}P.money-=25000;LS.set('fp_career',P);cx.shaft=cx.shaft||{};cx.shaft[i]=k;LS.set('fp_clubx',cx);pkFitMenu()}
+function pkFitSet(i,k){const cx=pkCX(),P=prof(),cur=(cx.shaft||{})[i]||'r';if(cur===k)return;if(P.money<25){toast('Not enough coins for a re-shaft',2000);return}P.money-=25;LS.set('fp_career',P);cx.shaft=cx.shaft||{};cx.shaft[i]=k;LS.set('fp_clubx',cx);pkFitMenu()}
 // ---- tournament creator ----
 function pkTourMenu(){SU.tlen=SU.tlen||18;SU.tfld=SU.tfld||3;SU.tdiff=SU.tdiff==null?1:SU.tdiff;const hist=LS.get('fp_tours',[]).slice(-5).reverse();
  openMenu(`<div class="hdr"><button class="back" data-pk="chal" aria-label="Back">‹</button><h2>Tournament creator</h2></div><h3>Name</h3><input id="tnname" value="${esc(SU.tname||'My Invitational')}" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 16px Barlow,sans-serif"><h3>Course</h3>${courseCards(SU.ci)}<h3>Length</h3>${seg('tlen',[[9,'9 holes'],[18,'18'],[36,'36'],[72,'72']])}<h3>Field</h3>${seg('tfld',[[1,'2 players'],[3,'4 players'],[5,'6 players'],[7,'8 players']])}<h3>Field strength</h3>${seg('tdiff',[[0,'Amateur'],[1,'Club pro'],[2,'Tour pro']])}<button class="go" data-pk="cx:tgo">Tee off</button>${hist.length?`<h3>Past events</h3><table class="pkt"><tr><th>Event</th><th>Course</th><th>Finish</th></tr>${hist.map(h=>`<tr><td>${esc(h.n)}</td><td>${esc(h.c)}</td><td>${h.pos}</td></tr>`).join('')}</table>`:''}`)}
@@ -2415,14 +2415,14 @@ const pkPrD=prepareShot;prepareShot=function(){if(S.chal&&S.chal.clubs&&!S.chal.
 const pkERD=endRound;endRound=function(t){pkERD(t);try{pkAfterD()}catch(e){console.error(e)}};
 function pkAfterD(){const mb=$('#modal .mbox');if(!mb||!['quick','vs','career'].includes(S.mode))return;const n=S.holes.length,me=S.players.find(p=>p.me)||S.players[0];if(!me||!me.me)return;let ex='';const act=mb.querySelector('.mact'),c=S.chal,ts=tot(me,n),rank=1+S.players.filter(q=>q!==me&&toPar(q,n)<toPar(me,n)).length,ptsF=()=>{let s=0;for(let i=0;i<n;i++)if(me.scores[i]!=null)s+=Math.max(0,2+S.pars[i]-me.scores[i]);return s};
  if(S.fanK!==S.rid){S.fanK=S.rid;let f=20+n;for(let i=0;i<n;i++){const d=(me.scores[i]||99)-S.pars[i];if(d<=-2)f+=120;else if(d===-1)f+=25}if(S.mode==='career')f+=rank===1?900:rank<=5?300:rank<=15?100:30;if(rank===1&&S.players.length>1)f+=40;pkFans(f);ex+=`<p class="sm">+${f} fans · ${pkRep().name}</p>`;
-  if(S.mode==='career'){const P=prof(),last=P.hist[P.hist.length-1],pk=pkRep().perk;if(last&&last.prize&&pk){const b=Math.round(last.prize*pk);P.money+=b;LS.set('fp_career',P);ex+=`<p style="font-weight:700;color:#e8c35a">Sponsor bonus for your following: +${money(b)}</p>`}}}
+  if(S.mode==='career'){const P=prof(),last=P.hist[P.hist.length-1],pk=pkRep().perk;if(last&&last.prize&&pk){const b=Math.round(last.prize*pk);P.win=(P.win||0)+Math.round(b/1000);LS.set('fp_career',P);ex+=`<p style="font-weight:700;color:#e8c35a">Sponsor bonus for your following: +${money(b)}</p>`}}}
  if(S.fmt==='stroke'&&!S.chal)ex+=`<p class="sm">Stableford: <b>${ptsF()}</b> points (${n*2} is level par)</p>`;
  if(c){
   if(c.stab)ex+=`<p style="font-weight:700;color:#e8c35a">Stableford: ${ptsF()} points${ptsF()>=n*2?' · par or better!':''}</p>`;
   if(c.speed&&S.spd){const mins=Math.floor(S.spd.t/60),sc=ts+mins,bs=LS.get('fp_speed',{}),b=bs[S.ci+':'+n];ex+=`<p style="font-weight:700;color:#e8c35a">Speed golf: ${ts} strokes + ${mins} min (${Math.floor(S.spd.t/60)}:${String(Math.floor(S.spd.t%60)).padStart(2,'0')}) = <b>${sc}</b>${b!=null&&b<=sc?` · best ${b}`:' · new best!'}</p>`;if(b==null||sc<b){bs[S.ci+':'+n]=sc;LS.set('fp_speed',bs)}if(n===9&&sc<=40)pkAward('speed')}
   if(c.clubs){const tp=toPar(me,n);ex+=`<p style="font-weight:700;color:#e8c35a">4-club round: ${fmtPar(tp)}${tp<=0?' · outstanding':''}</p>`;if(tp<=0)pkAward('fourclub')}
   if(c.qs){const q=LS.get('fp_qs',{stage:0,card:false}),pass=rank<=3;ex+=`<p style="font-weight:700;color:#e8c35a">Q-School stage ${c.stage+1}: finished ${rank} of ${S.players.length} · ${pass?'you advance!':'you missed out. Try again'}</p>`;
-   if(pass&&!q.card){if(c.stage>=2){q.card=true;q.stage=2;const P=prof();P.money+=100000;LS.set('fp_career',P);pkFans(1500);pkAward('qschool');ex+=`<p style="font-weight:700;color:#e8c35a">Tour card earned! +$100,000 signing bonus and 1,500 fans</p>`}else q.stage=c.stage+1;LS.set('fp_qs',q)}}
+   if(pass&&!q.card){if(c.stage>=2){q.card=true;q.stage=2;const P=prof();P.win=(P.win||0)+100;LS.set('fp_career',P);pkFans(1500);pkAward('qschool');ex+=`<p style="font-weight:700;color:#e8c35a">Tour card earned! +$100,000 signing bonus and 1,500 fans</p>`}else q.stage=c.stage+1;LS.set('fp_qs',q)}}
   if(c.rival){const r=pkRival(),ms=matchState(n),won=ms.lead>0,tie=ms.lead===0;if(won){r.w++;if(r.w%2===0)r.lvl=Math.min(4,r.lvl+1);if(r.w>=5)pkAward('rival5');pkFans(150)}else if(tie)r.t++;else r.l++;LS.set('fp_rival',r);ex+=`<p style="font-weight:700;color:#e8c35a">${won?'You beat':tie?'You halved with':'You lost to'} ${esc(r.name)} · record ${r.w}-${r.l}-${r.t} · ${pkRivalTitle(r.lvl)}</p>`}
   if(c.target!=null){const ok=ts<=c.target;ex+=`<p style="font-weight:700;color:#e8c35a">${c.scen?'Scenario':'Showcase hole'}: ${ts} vs target ${c.target} · ${ok?'completed!':'not quite'}</p>`;
    if(c.vault!=null){const vb=LS.get('fp_vault',{});if(vb[c.vault]==null||ts<vb[c.vault])vb[c.vault]=ts;LS.set('fp_vault',vb);if(Object.keys(vb).filter(i=>vb[i]<=COURSES[VAULT[i][2]].pars[VAULT[i][3]]).length>=5)pkAward('vault5')}
@@ -3311,7 +3311,7 @@ function k15Finish(){const d=S.daily,me=S.players.find(p=>p.me);if(!d||!me)retur
   if(ST.last===today-1)ST.count++;else if(ST.last===today-2&&ST.freeze>0){ST.freeze--;ST.count++;froze=1}else if(ST.last!==today)ST.count=1;
   ST.last=today;ST.best=Math.max(ST.best||0,ST.count);if(ST.count%7===0){ST.freeze++;earned=1}
   cash=Math.round((10000+{none:0,bronze:15000,silver:40000,gold:100000}[medal])*k15Mult(ST.count)*d.mult+(d.bonus||0));
-  const P=prof();P.money=(P.money||0)+cash;LS.set('fp_career',P);
+  const P=prof();P.money=(P.money||0)+Math.round(cash/200);LS.set('fp_career',P);
   LS.set('fp_dstreak',ST);LS.set('fp_dres',R);
   const w=k15Week(),W=LS.get('fp_dweek',{});if(w.n>=5&&W.mon!==w.mon){const dr=k15Drop(w.idx);W.mon=w.mon;LS.set('fp_dweek',W);if(dr){const own=pkCosOwn();own[dr.cat].push(dr.i);LS.set('fp_cos',own);drop=dr}}}
  else LS.set('fp_dres',R);
@@ -3327,7 +3327,7 @@ function k15Finish(){const d=S.daily,me=S.players.find(p=>p.me);if(!d||!me)retur
  <div class="sm">${d.official?'👑 Official first attempt (counts for your daily record)':'Practice replay. Only your first attempt each day is official.'}</div>
  <div style="margin:6px 0"><b>${fmtPar(rel)}</b> (${t} strokes, par ${d.par}) · ${medal==='none'?`Bronze needs ${t-d.medals.bronze} fewer`:medal==='gold'?'Gold medal!':'Next medal: '+(medal==='bronze'?'Silver':'Gold')+' at '+fmtPar(d.medals[medal==='bronze'?'silver':'gold']-d.par)}</div>
  <div class="sm">Best hole: ${bi+1} (${me.scores[bi]} strokes, ${bd===0?'par':fmtPar(bd)})${pct!=null?` · Better than ${pct}% of your last ${hist.length} official dailies`:''}</div>
- ${first?`<div style="margin-top:6px">🔥 ${ST.count}-day streak (${k15Mult(ST.count)}x cash)${froze?' · Streak Freeze used':''}${earned?' · +1 Streak Freeze earned':''}<br><b>+${money(cash)}</b> added to your Pro Shop wallet${d.bonus?` (includes ${money(d.bonus)} eagle bonus)`:''}</div>`:'<div class="sm" style="margin-top:6px">Cash and streak were already paid today.</div>'}
+ ${first?`<div style="margin-top:6px">🔥 ${ST.count}-day streak (${k15Mult(ST.count)}x cash)${froze?' · Streak Freeze used':''}${earned?' · +1 Streak Freeze earned':''}<br><b>+${Math.round(cash/200).toLocaleString('en-US')} coins</b> added to your balance${d.bonus?` (includes ${Math.round(d.bonus/200)} for the eagle bonus)`:''}</div>`:'<div class="sm" style="margin-top:6px">Cash and streak were already paid today.</div>'}
  ${drop?`<div style="margin-top:6px;color:#e8c35a;font-weight:700">Weekly drop unlocked: ${esc(drop.name)} ${drop.kind}</div>`:''}
  <div style="margin:8px 0;font-size:20px;letter-spacing:2px">${grid}</div>
  <button data-pk="k15copy" style="padding:9px 14px;border-radius:10px;border:0;background:#e8c35a;color:#1b1a10;font-weight:800;cursor:pointer">Copy score to share</button></div>`;
@@ -3351,11 +3351,11 @@ pkDailyMenu=function(){const d=pkDailyInfo(),R=LS.get('fp_dres',{}),dl=LS.get('f
  <button class="go" data-pk="dailygo" style="margin-bottom:0">${mine?'Play again (practice)':"Play today's round"}</button></div>
  <h3>Streak</h3><div class="card"><div class="big">🔥 ${live} day${live===1?'':'s'}</div><div class="sm">Cash multiplier ${k15Mult(R[d.key]&&R[d.key].paid?live:live+1)}x on today's first completion. 3 days 1.2x · 7 days 1.5x · 30 days 2x. Best streak: ${ST.best||0}.</div>
  <div class="sm" style="margin-top:6px">Streak Freezes: <b>${ST.freeze||0}</b> (one is used automatically if you miss a single day; you earn one every 7 days).</div>
- <button class="pkbtn" data-pk="k15buy" ${P.money<150000?'disabled':''} style="margin-top:8px">Buy Streak Freeze · ${money(150000)}</button></div>
+ <button class="pkbtn" data-pk="k15buy" ${P.money<300?'disabled':''} style="margin-top:8px">Buy Streak Freeze · 300 coins</button></div>
  <h3>This week</h3><div class="sm">Finish 5 of 7 dailies (Mon to Sun) for a weekly drop${(LS.get('fp_dweek',{}).mon===w.mon)?': <b>unlocked this week ✓</b>':drop?`: <b>${esc(drop.name)} ${drop.kind}</b>`:''}. Done: <b>${w.n}/5</b></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${days.map((n,i)=>`<span class="bdg${dows[i]===d.dow?' on':''}" style="display:inline-block"><b>${n}</b><br><small>${esc(DTH[dows[i]].name)}</small></span>`).join('')}</div>
  <h3>Recent</h3>${hist.length?`<table class="pkt"><tr><th>Date</th><th>Medal</th><th>Official</th></tr>${hist.map(([k,v])=>`<tr><td>${k}</td><td>${DMEDAL[v.medal||'none']||'–'}</td><td>${v.official!=null?'👑 '+fmtPar(v.official):'–'}</td></tr>`).join('')}</table>`:'<p class="sm">No rounds yet.</p>'}`)};
-const k15A=pkAct;pkAct=function(a){if(a==='k15buy'){const P=prof(),ST=LS.get('fp_dstreak',{count:0,last:0,freeze:0,best:0});if(P.money>=150000){P.money-=150000;LS.set('fp_career',P);ST.freeze=(ST.freeze||0)+1;LS.set('fp_dstreak',ST);toast('Streak Freeze added',1800)}return pkDailyMenu()}return k15A(a)};
+const k15A=pkAct;pkAct=function(a){if(a==='k15buy'){const P=prof(),ST=LS.get('fp_dstreak',{count:0,last:0,freeze:0,best:0});if(P.money>=300){P.money-=300;LS.set('fp_career',P);ST.freeze=(ST.freeze||0)+1;LS.set('fp_dstreak',ST);toast('Streak Freeze added',1800)}return pkDailyMenu()}return k15A(a)};
 
 // p16: Weekly Tour League (Firebase Realtime Database over REST, no accounts)
 const TLDB='https://fairway-pro-league-default-rtdb.firebaseio.com';
@@ -3392,7 +3392,7 @@ async function tlPayouts(){const wk=tlWeek(),cl=LS.get('fp_tlclaim',{}),me=olPid
    if(rank===1){cash=25000;txt='Weekly Champion';promo=true}else if(rank<=3){cash=12000;txt=rank===2?'Silver podium':'Bronze podium'}else if(rank<=10){cash=5000;txt='Top 10'}}}
   out.push({w,rank,cash,txt,promo,div:mine.d})}
  LS.set('fp_tlclaim',cl);
- if(out.length){const P=prof(),st=tlLoad();out.forEach(o=>{P.money=(P.money||0)+o.cash;if(o.promo){const i=TLDIV.indexOf(st.div);if(i>=0&&i<TLDIV.length-1)st.div=TLDIV[i+1];LS.set('fp_tlwins',(LS.get('fp_tlwins',0)||0)+1)}});LS.set('fp_career',P);tlSave(st)}
+ if(out.length){const P=prof(),st=tlLoad();out.forEach(o=>{P.win=(P.win||0)+Math.round(o.cash/100);if(o.promo){const i=TLDIV.indexOf(st.div);if(i>=0&&i<TLDIV.length-1)st.div=TLDIV[i+1];LS.set('fp_tlwins',(LS.get('fp_tlwins',0)||0)+1)}});LS.set('fp_career',P);tlSave(st)}
  return out}
 function tlThru(r){if(r.cut)return'CUT';const x=r.x;let lr=-1;x.rd.forEach((o,i)=>{if(o.n)lr=i});if(lr<0)return'-';if(lr===2&&x.rd[2].c)return'F';return'R'+(lr+1)+' '+(x.rd[lr].c?'F':x.rd[lr].n)}
 function tlRows(){const rows=TLS.rows||[],st=tlLoad(),me=olPid(),fr=LS.get('fp_tlfr',[]),ph=tlPh(),pars=COURSES[tlCfg(ph.wk).ci].pars,cd=ph.d>=5;
@@ -3412,7 +3412,7 @@ async function tlMenu(){const st0=tlLoad();tlSave(st0);
    body=`<div class="sm">${ph.name} · closes in ${tlIn(ph.next-Date.now())}. ${fin?'Only players who made the cut. ':''}Same wind and pins for everyone. Play at your own pace. No mulligans, each hole counts once.</div><div style="margin:8px 0"><b>${done===18?ph.name+' complete':ph.name+': thru '+done+' of 18'}</b>${done?` · ${fmtPar(a.reduce((t,v,i)=>v==null?t:t+v-C.pars[i],0))}`:''}</div>${blocked?`<p style="color:#ff8a7a;font-weight:700">${blocked}</p>`:done<18?btn():''}`}
   else{const m=mi;body=`<div class="sm">Cut day. No rounds today. The final round opens Friday.</div><div style="margin:8px 0"><b>${!m?'Checking the cut…':!m.played?'You did not finish both rounds, so you are out.':m.made?'You made the cut at '+fmtPar(m.tot)+' (line '+fmtPar(m.line)+'). Final round opens Friday.':'You missed the cut: '+fmtPar(m.tot)+' vs line '+fmtPar(m.line)+'.'}</b></div>`}
   openMenu(`<div class="hdr"><button class="back" data-pk="online" aria-label="Back">‹</button><h2>Weekly Tour League</h2></div>
-  ${TLS.pay&&TLS.pay.length?TLS.pay.map(o=>`<div class="card" style="border-color:#e8c35a"><div class="big">${o.txt}: +${money(o.cash)}</div><div class="sm">Week ${o.w+1} · ${o.rank?'finished #'+o.rank+' in ':'in '}${o.div}${o.promo?' · promoted a division!':''}</div></div>`).join(''):''}
+  ${TLS.pay&&TLS.pay.length?TLS.pay.map(o=>`<div class="card" style="border-color:#e8c35a"><div class="big">${o.txt}: +${Math.round(o.cash/100).toLocaleString('en-US')} winnings</div><div class="sm">Week ${o.w+1} · ${o.rank?'finished #'+o.rank+' in ':'in '}${o.div}${o.promo?' · promoted a division!':''}</div></div>`).join(''):''}
   <div class="card"><div class="sm">Week ${wk+1} · ${st.div} division${w?` · ${w} weekly title${w>1?'s':''}`:''}</div><div class="big">${esc(C.name)}</div>
   <div class="sm" style="margin:4px 0">${strip.map((t,i)=>i===cur?`<b style="color:#e8c35a">${t}</b>`:t).join(' · ')}</div>${body}</div>
   <div class="lktabs"><button class="${TLS.tab==='div'?'on':''}" data-pk="tl:tab:div">Standings · ${st.div}</button><button class="${TLS.tab==='fr'?'on':''}" data-pk="tl:tab:fr">Friends only</button><button data-pk="tl:ref">Refresh</button></div>
@@ -3743,7 +3743,7 @@ const k24ER=endRound;endRound=function(t){k24ER(t);try{const me=S.players&&S.pla
 const K24N=['Dale Rourke','Mia Okafor','Tomás Vega','Priya Nair','Jonas Keller','Lena Park','Ravi Shah','Sam Whitlock'];
 function k24OSt(){return k24St().open}
 function k24Open(msg){const s=k24St(),o=s.open,R=['Quarterfinal','Semifinal','Final'];
- let h=`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Weekend Open</h2></div>${msg?`<div class="card" style="margin:8px 0">${msg}</div>`:''}<div class="sm">An 8-player knockout. Each match is 9 holes of stroke play against one rival. Lower total advances. Win the title for 300 coins. Entry is free, and gear and club upgrades are off here, so it is a fair fight.</div>`;
+ let h=`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Weekend Open</h2></div>${msg?`<div class="card" style="margin:8px 0">${msg}</div>`:''}<div class="sm">An 8-player knockout. Each match is 9 holes of stroke play against one rival. Lower total advances. Win the title for 300 winnings. Entry is free, and gear and club upgrades are off here, so it is a fair fight.</div>`;
  if(!o||o.done)h+=`<button class="mb primary hero" style="margin-top:12px;width:100%" data-pk="open:start">${o&&o.done?'Enter a new Open':'Enter the Weekend Open'}</button>`;
  else h+=`<div class="card" style="margin-top:10px"><b>${R[o.r]}</b><div class="sm">You face ${esc(o.opp)} (${o.skill}). Beat their score over 9 holes.</div><button class="mb primary" style="margin-top:8px;width:100%" data-pk="open:play">Play the match</button></div>`;
  if(o&&o.log.length)h+='<div class="sm" style="margin-top:12px">Results</div>'+o.log.map(l=>`<div class="card" style="margin-top:6px">${esc(l)}</div>`).join('');openMenu(h)}
@@ -3753,7 +3753,7 @@ function k24Play(){const s=k24St(),o=s.open;if(!o)return;o.opp=o.names[o.r];o.sk
 function k24OpenDone(me){const s=k24St(),o=s.open;if(!o||o.done)return;const n=S.holes.length,mine=me.scores.slice(0,n).reduce((a,b)=>a+b,0),par=S.pars.slice(0,n).reduce((a,b)=>a+b,0);
  const lv=o.lv[o.r],opp=Math.round(par+(1.6-lv*1.2)*n/9*3+(Math.random()-.5)*5+ (o.r)*-.3),win=mine<=opp&&!(mine===opp&&Math.random()<.5);
  o.log.push(`${['Quarterfinal','Semifinal','Final'][o.r]}: you ${mine} vs ${o.opp} ${opp} — ${win?'win':'loss'}`);let m='';
- if(win){o.r++;if(o.r>=3){o.done=1;o.won=1;const P=prof();P.money=(P.money||0)+300;LS.set('fp_career',P);m='🏆 Weekend Open champion! +300 coins';try{k22XP(300,0)}catch(e){}const H2=LS.get('fp_k23hl',[]);H2.unshift({t:Date.now(),k:'Weekend Open title',c:'Weekend Open',h:n,sc:mine,par});LS.set('fp_k23hl',H2.slice(0,40))}else m=`You beat ${o.opp} and advance to the ${['','Semifinal','Final'][o.r]}.`}
+ if(win){o.r++;if(o.r>=3){o.done=1;o.won=1;const P=prof();P.win=(P.win||0)+300;LS.set('fp_career',P);m='🏆 Weekend Open champion! +300 winnings';try{k22XP(300,0)}catch(e){}const H2=LS.get('fp_k23hl',[]);H2.unshift({t:Date.now(),k:'Weekend Open title',c:'Weekend Open',h:n,sc:mine,par});LS.set('fp_k23hl',H2.slice(0,40))}else m=`You beat ${o.opp} and advance to the ${['','Semifinal','Final'][o.r]}.`}
  else{o.done=1;m=`${o.opp} knocked you out. Enter again anytime.`}
  k24Save(s);const mb=$('#modal .mbox');if(mb){const d=document.createElement('div');d.className='card';d.style.margin='10px 0';d.innerHTML=`<b>Weekend Open</b><div class="sm">${esc(o.log[o.log.length-1])}<br>${m}</div>`;const act=mb.querySelector('.mact');act?mb.insertBefore(d,act):mb.appendChild(d);S.endHTML=mb.innerHTML}}
 const k24SR=startRound;startRound=function(){if(!S.k24keep)S.k24open=S.k24open&&S.mode==='quick'?S.k24open:0;return k24SR.apply(this,arguments)};
@@ -3828,6 +3828,15 @@ const k28A=pkAct;pkAct=function(a){
  if(a==='friends:add'){const i=M.querySelector('#k28in'),t=(i?i.value:'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(t.length!==6)return k28Friends('Enter the 6-character ID.');if(t===tlTag())return k28Friends('That is your own ID.');const f=LS.get('fp_tlfr',[]);if(!f.includes(t)){f.push(t);LS.set('fp_tlfr',f)}return k28Friends('Added '+t)}
  if(a.startsWith('friends:rm:')){const t=a.split(':')[2];LS.set('fp_tlfr',LS.get('fp_tlfr',[]).filter(x=>x!==t));return k28Friends()}
  return k28A(a)};
+
+// p29: Winnings — a separate balance earned only from winning tournaments, spendable only on cosmetics
+document.head.insertAdjacentHTML('beforeend','<style>.k17win{top:max(74px,calc(env(safe-area-inset-top) + 58px));right:20px;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:rgba(14,31,22,.78);border:1px solid rgba(143,211,255,.5);color:#F8FAF8;font:700 13px Inter,sans-serif;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.k17win b{font:800 16px Outfit,Inter,sans-serif;color:#BFE6FF}.k17win small{letter-spacing:.12em;font-size:10px;color:#A8BEB0}</style>');
+// one-time move of old dollar-sized balances into winnings
+(function(){try{if(LS.get('fp_k29',0))return;const P=prof();if((P.money||0)>=20000){P.win=(P.win||0)+Math.round(P.money/1000);P.money=0;LS.set('fp_career',P);LS.set('fp_k17',{shown:0})}LS.set('fp_k29',1)}catch(e){}})();
+const k29C=k17Coins;k17Coins=function(){k29C();try{const w=Math.round(prof().win||0),el=document.createElement('div');el.className='k17r k17win';el.title='Winnings come from winning tournaments. They can only be spent on cosmetics in the Locker room, never on clubs or gear.';el.innerHTML=`<span>🏆</span><div><b>${w.toLocaleString('en-US')}</b> <small>WINNINGS</small></div>`;M.appendChild(el)}catch(e){}};
+// show winnings earned at the end of a career event
+const k29ER=endRound;endRound=function(t){const w0=prof().win||0;k29ER(t);try{const d=Math.round((prof().win||0)-w0);if(d>0){const mb=$('#modal .mbox');if(mb&&!mb.querySelector('#k29w')){const c=document.createElement('div');c.className='card';c.id='k29w';c.style.cssText='margin:10px 0;border-color:#8FD3FF';c.innerHTML=`<b>🏆 Winnings +${d.toLocaleString('en-US')}</b><div class="sm">Tournament winnings are kept separate from coins. Spend them on cosmetics in the Locker room.</div>`;const act=mb.querySelector('.mact');act?mb.insertBefore(c,act):mb.appendChild(c);S.endHTML=mb.innerHTML}}}catch(e){}};
+K25.hubs.shop[1]='Coins buy gear and upgrades. Winnings from tournaments are for cosmetics only.';
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
