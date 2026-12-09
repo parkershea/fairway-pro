@@ -3954,6 +3954,7 @@ function k36Tick(now){if(!K36.lt){K36.lt=now;return}const d=now-K36.lt;K36.lt=no
  if(K36.ema>hi&&K36.r>K36.min){K36.r=Math.max(K36.min,K36.r-(K36.ema>hi*1.4?.35:.2));R3.setPixelRatio(K36.r);K36.cool=1300;K36.ema=K36.vs*1.2}
  else if(K36.ema<lo&&K36.r<mx){K36.r=Math.min(mx,K36.r+.1);R3.setPixelRatio(K36.r);K36.cool=5000}}
 requestAnimationFrame(function k36L(t){try{k36Tick(t)}catch(e){}requestAnimationFrame(k36L)});
+window.FPDBG={R3,scene,cam,get H(){return H}};
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
