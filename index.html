@@ -3931,6 +3931,19 @@ M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.datas
 // ---------- p34: only one wind indicator (top centre); left panel keeps just the slope ----------
 const k34WT=pkWidgetTick;pkWidgetTick=function(dt){k34WT(dt);const c=$('#pkwc'),t=$('#pkwt');if(c)c.style.display='none';if(t&&/^Wind/.test(t.innerHTML))t.innerHTML=t.innerHTML.replace(/^Wind.*?<br>/,'')};
 
+// ---------- p35: swing motion from Trackman 3D-motion video (kinematic sequence) + attack angle readout ----------
+// Video: body tracked as a skeleton; sequence = pelvis starts the transition, then upper torso, then arms/club (whip);
+// pelvis also slides toward the target; upper body turns further than the pelvis in the backswing.
+const k35sm=u=>u*u*(3-2*u),k35c=(v,a,b)=>Math.max(a,Math.min(b,v));
+function k35Hip(th){const f=k35c(th/2.5,0,1),bk=k35c(-th/2.6,0,1);return th*.17+f*.62}
+function k35Tor(th){const f=k35c(th/2.5,0,1);return th*.38+f*.3}
+const k35AG=animGolfer;animGolfer=function(dt){k35AG(dt);if(!golfer.visible||!GR||S.phase==='locker')return;const st=SWS;let th;
+ if(st.mode==='down'){const u=k35c(st.t/.34,0,1),a=st.from,b=st.to,L=(x)=>a+(b-a)*k35sm(k35c(x,0,1)),thH=L(u*1.5),thT=L(u*1.18-.06);GR.hips.rotation.y=k35Hip(thH);GR.torso.rotation.y=k35Tor(thT);GR.hips.position.x=-.035*k35c(-a/2.6,0,1)+(.1+.035*k35c(-a/2.6,0,1))*k35sm(k35c(u*1.7,0,1));GR.head.rotation.y=k35c(thT/2.5,0,1)*.6}
+ else{th=GR.sw.rotation.z;GR.hips.rotation.y=k35Hip(th);GR.torso.rotation.y=k35Tor(th);if(st.mode==='finish')GR.hips.position.x=.1}};
+// Trackman-style attack angle on the shot readout (tour-average style values by club)
+const K35A=[-1.3,-2.9,-3.2,-3.4,-3.6,-3.9,-4.3,-4.7,-5,-5.1,-5.3,-5.6,-5.9];
+const k35SS=showStats;showStats=function(sh,tot,off){k35SS(sh,tot,off);try{if(sh.putt||sh.ci==null||sh.ci>12)return;const g=$('#stg');if(!g||g.querySelector('.k35'))return;const q=sh.q==='Perfect'?0:sh.q==='Good'?.5:1.1,aa=K35A[sh.ci]+(sh.side?Math.sign(sh.side)*0:0)-q*(sh.ci===0?-1:1)*.6;g.insertAdjacentHTML('beforeend',`<div class="k35">Attack angle<b>${aa>=0?'+':''}${aa.toFixed(1)}°</b></div>`)}catch(e){}};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
