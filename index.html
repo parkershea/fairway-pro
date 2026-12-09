@@ -4049,7 +4049,7 @@ function k39At(root,k){const e=root.querySelector(`[data-go="${k}"],[data-pk="${
 function k39Sync(){const g=document.querySelector('.k39gm');if(!g)return;const m=K39M[K39.m];g.querySelector('h3').textContent=m[0];g.querySelector('p').textContent=m[1];const b=g.querySelector('.k39play'),root=document.querySelector('.home');b.removeAttribute('data-go');b.removeAttribute('data-pk');b.setAttribute(k39At(root,m[2]),m[2])}
 function k39Build(){
  if(S.phase!=='menu')return;const root=M.querySelector('.home');if(!root||root.dataset.k39b)return;root.dataset.k39b=1;k39Css();
- const P=prof(),coins=Math.round(P.money||0),win=Math.round(P.win||0),lg=root.querySelector('.logo'),lb=lg&&lg.querySelector('b'),nm=lg?((lg.firstChild&&lg.firstChild.textContent||'').trim()+(lb?' '+lb.textContent.trim():'')):'Fairway Pro';
+ const P=prof(),coins=Math.round(P.money||0),win=Math.round(P.win||0),lg=root.querySelector('.logo'),lb=lg&&lg.querySelector('b'),nm=lg?((lg.firstChild&&lg.firstChild.textContent||'').trim()+(lb?(/^\d+$/.test(lb.textContent.trim())?'':' ')+lb.textContent.trim():'')):'Fairway Pro';
  const at=k=>`${k39At(root,k)}="${k}"`,tab=(ic,t,k,on)=>`<button class="k39t${on?' on':''}" ${at(k)}>${k39ic(ic)}${t}</button>`;
  let cup='';try{const ph=tlPh();cup=`${ph.name||'Tour League'} · next in ${tlIn(ph.next-Date.now())}`}catch(e){cup='Everyone plays the same course'}
  const foot=root.querySelector('.mfoot'),pan=foot&&foot.querySelector('.setpanel'),snd=foot&&[...foot.querySelectorAll('button')].find(b=>/^(🔇|🔊)/.test(b.textContent)||b.dataset.go==='snd');
@@ -4091,6 +4091,97 @@ addEventListener('keydown',e=>{const k=document.querySelector('.k39');if(!k||S.p
  else if(!K39.open&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')){K39.m=(K39.m+(e.key==='ArrowRight'?1:K39M.length-1))%K39M.length;LS.set('fp_k39',K39.m);k39Sync()}},true);
 K39.m=Math.max(0,Math.min(K39M.length-1,LS.get('fp_k39',0)|0));
 k17Off=function(){const w=innerWidth,h=innerHeight;return w>700?[-w*.1,h*.07]:[0,h*.3]};
+
+// ---------- p40: lie variants, tempo trainer, replay studio ----------
+const K40={tempo:Object.assign({on:1,h:[],best:0},LS.get('fp_k40t',null)||{}),end:0,t0:0,tf:0,sw:null,lvK:'',lv:null,toastK:'',keep:null,drag:null,css:0};
+// ===== 1. lie variants =====
+const K40V={
+ fair:[['Clean lie',52,1,1,1,'','g'],['Sitting up',20,1,.9,1.04,'Sitting up nicely: clean, forgiving strike','g'],['In a divot',14,.95,1.3,.9,'In a divot: lower flight, less spin, less forgiving','r'],['Tight lie',14,.98,1.15,1.1,'Hardpan: thin strikes will run out','y']],
+ rough:[['Sitting up',30,1.04,.9,1,'Sitting up in the rough: playable','g'],['Sitting down',40,.95,1.15,.95,'Sitting down in the grass','y'],['Flier lie',20,1.1,1.25,1.3,'Flier lie: flies far with little spin, expect it to run','y'],['Nestled',10,.9,1.3,.9,'Nestled down: hard to get clean contact','r']],
+ heavy:[['Sitting down',45,1,1,1,'Deep grass: take extra club','y'],['Nestled deep',35,.92,1.2,.9,'Nestled deep: hack it out','r'],['Buried',20,.84,1.35,.85,'Buried in the thick stuff','r']],
+ sand:[['Clean lie',55,1,1,1,'','g'],['Fried egg',25,.8,1.35,.85,'Plugged (fried egg): hard to get out','r'],['Firm sand',20,1.05,.95,.9,'Firm, compact sand: cleaner contact','g']]};
+function k40Lv(){if(!H||H.range||S.club===13||!ball)return null;const s=S.lieS,tb=s===FAIR?K40V.fair:s===ROUGH?K40V.rough:s===HEAVY?K40V.heavy:s===SAND?K40V.sand:null;if(!tb)return null;
+ const b=ball.position,bx=Math.round(b.x*4),bz=Math.round(b.z*4),k=bx+','+bz+','+s;if(K40.lvK===k&&K40.lv)return K40.lv;
+ let h=(Math.imul(bx,73856093)^Math.imul(bz,19349663)^Math.imul(s+1,83492791))>>>0;h=Math.imul(h^(h>>>15),2246822507)>>>0;h=(h^(h>>>13))>>>0;
+ let r=(h%1000)/1000*tb.reduce((a,x)=>a+x[1],0),v=tb[0];for(const x of tb){if(r<x[1]){v=x;break}r-=x[1]}
+ K40.lvK=k;K40.lv={n:v[0],m:v[2],e:v[3],roll:v[4],tip:v[5],tone:v[6]};return K40.lv}
+const k40Lie=lie;lie=function(s,ci){const L=k40Lie(s,ci);if(s!==S.lieS||ci===13)return L;const v=k40Lv();return v?{m:L.m*v.m,e:L.e*v.e}:L};
+const k40Rm=rollMulFor;rollMulFor=function(ci,ls){let m=k40Rm(ci,ls);if(ls===S.lieS&&ci!==13){const v=k40Lv();if(v)m*=v.roll}return m};
+function k40Hud(){const el=$('#lie');if(!el||!H)return;const v=k40Lv();if(!v||v.n==='Clean lie'){el.title='';return}
+ const col={g:'#7be39a',y:'#f7d574',r:'#ff8a7a'}[v.tone]||'#fff',t=el.textContent;
+ el.innerHTML=`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};margin-right:6px;vertical-align:middle"></span>${esc(t)} · <b style="color:${col}">${esc(v.n)}</b>`;el.title=v.tip;
+ if(K40.toastK!==K40.lvK&&S.phase==='ready'){K40.toastK=K40.lvK;if(v.tone!=='g')toast(v.tip,2400)}}
+const k40Uc=updClub;updClub=function(){k40Uc.apply(this,arguments);try{k40Hud()}catch(e){}};
+// ===== 2. tempo trainer =====
+function k40Pill(){let p=document.getElementById('k40pill');if(!p){p=document.createElement('div');p.id='k40pill';document.body.appendChild(p)}return p}
+function k40Say(txt,col,ms){const p=k40Pill(),w=document.getElementById('meterwrap'),r=w?w.getBoundingClientRect():null;p.style.left='50%';p.style.top=(r&&r.height?Math.max(70,r.top-40):innerHeight*.6)+'px';p.innerHTML=txt;p.style.borderColor=col;p.style.opacity=1;clearTimeout(K40.pt);if(ms)K40.pt=setTimeout(()=>{p.style.opacity=0},ms)}
+function k40Score(back,down,putt){if(!K40.tempo.on||back<150||down<30)return;const tr=putt?2:3,r=back/down,sc=Math.max(0,Math.min(100,Math.round(100*Math.exp(-Math.pow(Math.log(r/tr),2)/.5))));
+ const lb=sc>=90?'Tour tempo':sc>=75?'Smooth':r>tr?'Quick transition':'Lazy through the ball',col=sc>=75?'#7be39a':sc>=55?'#f7d574':'#ff8a7a';
+ const T=K40.tempo;T.h.push(sc);if(T.h.length>100)T.h.shift();T.best=Math.max(T.best||0,sc);LS.set('fp_k40t',T);
+ k40Say(`Tempo <b style="color:${col}">${sc}</b> · ${r.toFixed(1)} : 1 <span style="opacity:.7">(target ${tr} : 1)</span> · ${lb}`,col,3200)}
+const k40Fire=fire;fire=function(){const ob=SW&&SW.ph==='ob',now=performance.now(),t0=K40.t0,tf=K40.tf,putt=S.club===13;k40Fire.apply(this,arguments);try{if(!ob&&t0&&tf)k40Score(tf-t0,now-tf,putt)}catch(e){}K40.t0=K40.tf=0};
+function k40Poll(){requestAnimationFrame(k40Poll);try{const n=performance.now();if(SW!==K40.sw){K40.sw=SW;K40.t0=K40.tf=0}
+ if(SW&&SW.ph==='pull'){if(!K40.t0&&SW.by-SW.y0>3)K40.t0=n;if(K40.t0&&K40.tempo.on)k40Say(`Backswing ${((n-K40.t0)/1000).toFixed(2)} s`,'rgba(255,255,255,.35)',0)}
+ else if(SW&&SW.ph==='flick'){if(!K40.tf)K40.tf=n;if(K40.tempo.on&&K40.t0)k40Say(`Downswing ${((n-K40.tf)/1000).toFixed(2)} s`,'rgba(255,255,255,.35)',0)}}catch(e){}}
+requestAnimationFrame(k40Poll);
+function k40Modal(){const T=K40.tempo,h=T.h,avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'–',last=h.slice(-30);
+ const bars=last.map((v,i)=>`<rect x="${i*10}" y="${60-v*.6}" width="8" height="${Math.max(1,v*.6)}" rx="2" fill="${v>=75?'#7be39a':v>=55?'#f7d574':'#ff8a7a'}"/>`).join('');
+ modal(`<h2>Tempo trainer</h2><div class="sm">Great swings have a steady rhythm: the backswing takes about three times as long as the downswing (two times for putting). Each swing is scored on that ratio. It never changes your shot, it only trains your timing.</div>
+ <div class="mact" style="margin:12px 0"><button class="p" data-k40="tog">${T.on?'Tempo guide: ON':'Tempo guide: OFF'}</button></div>
+ <div class="sm"><b>${h.length}</b> swings scored · average <b>${avg(h)}</b> · last 10 <b>${avg(h.slice(-10))}</b> · best <b>${T.best||'–'}</b></div>
+ <svg viewBox="0 0 300 62" width="100%" style="margin:12px 0;background:rgba(255,255,255,.05);border-radius:8px">${bars||'<text x="150" y="36" fill="#9aa" font-size="11" text-anchor="middle">Take some swings to see your last 30 scores</text>'}</svg>
+ <div class="mact"><button data-k40="clr">Reset scores</button><button class="p" data-go="close">Done</button></div>`)}
+// ===== 3. replay studio =====
+function k40Css(){if(K40.css)return;K40.css=1;const s=document.createElement('style');s.textContent=`
+#k40pill{position:fixed;transform:translateX(-50%);z-index:45;padding:7px 14px;border-radius:999px;background:rgba(10,20,15,.86);border:1px solid rgba(255,255,255,.35);color:#fff;font:600 13px Inter,sans-serif;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+#k40rc{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:46;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:8px 10px;border-radius:14px;background:rgba(10,18,14,.88);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);color:#fff;font:600 12px Inter,sans-serif}
+#k40rc button{height:30px;min-width:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font:600 12px Inter,sans-serif}
+#k40rc button.on{background:#f3efe2;color:#10201a;border-color:#f3efe2}#k40rc .g{display:flex;gap:4px}#k40rc input[type=range]{width:min(240px,40vw);accent-color:#f7d574}#k40rc .x{margin-left:4px;background:#f3efe2;color:#10201a}`;document.head.appendChild(s);
+ const d=document.createElement('div');d.id='k40rc';d.innerHTML=`<button data-r="pp" aria-label="Play or pause">❚❚</button><div class="g"><button data-s=".25">¼×</button><button data-s=".5">½×</button><button data-s="1" class="on">1×</button></div><input type="range" id="k40sl" min="0" max="1000" value="0" aria-label="Scrub replay"><div class="g"><button data-c="side" class="on">Side</button><button data-c="behind">Behind</button><button data-c="top">Top</button><button data-c="free">Free</button></div><button data-r="clip" title="Record a video clip of the replay">● Clip</button><button data-r="close" class="x">Close</button>`;document.body.appendChild(d);
+ d.addEventListener('click',e=>{const t=e.target.closest('button');const r=S.rp;if(!t||!r||!r.k40)return;e.stopPropagation();r.hold=1;
+  if(t.dataset.r==='pp'){if(r.t>=r.dur)r.t=0;r.pause=r.pause?0:1}else if(t.dataset.s){r.spd=+t.dataset.s}else if(t.dataset.c){r.cam=t.dataset.c}else if(t.dataset.r==='clip'){const b=document.getElementById('k23clip');b&&b.click();return}else if(t.dataset.r==='close'){K40.end=1;pkReplayEnd();K40.end=0;return}
+  k40Sync(r)});
+ const sl=d.querySelector('#k40sl');sl.addEventListener('input',()=>{const r=S.rp;if(!r||!r.k40)return;r.hold=1;r.pause=1;r.t=sl.value/1000*r.dur;k40Sync(r,null,1)})}
+function k40Sync(r,u,fromSl){const d=document.getElementById('k40rc');if(!d)return;if(u!=null&&!fromSl&&!K40.drag)d.querySelector('#k40sl').value=Math.round(u*1000);
+ d.querySelector('[data-r=pp]').textContent=r.pause?'▶':'❚❚';for(const b of d.querySelectorAll('[data-s]'))b.classList.toggle('on',+b.dataset.s===r.spd);for(const b of d.querySelectorAll('[data-c]'))b.classList.toggle('on',b.dataset.c===r.cam)}
+function k40Show(on){k40Css();const d=document.getElementById('k40rc');if(d)d.style.display=on?'flex':'none'}
+function k40Colors(r){try{const P=r.P,n=r.n,sp=new Float32Array(n);let mx=1e-6;for(let i=0;i<n-1;i++){sp[i]=Math.hypot(P[i*3+3]-P[i*3],P[i*3+4]-P[i*3+1],P[i*3+5]-P[i*3+2]);if(sp[i]>mx)mx=sp[i]}sp[n-1]=sp[n-2]||0;
+ const c=new Float32Array(n*3);for(let i=0;i<n;i++){const t=Math.min(1,sp[i]/mx);let R,G,B;if(t<.5){const u=t/.5;R=.2+.8*u;G=.8+.1*u;B=1-.7*u}else{const u=(t-.5)/.5;R=1;G=.9-.55*u;B=.3-.1*u}c[i*3]=R;c[i*3+1]=G;c[i*3+2]=B}
+ pkRL.geometry.setAttribute('color',new THREE.BufferAttribute(c,3));pkRL.material.vertexColors=true;pkRL.material.needsUpdate=true}catch(e){}}
+const k40Rp=pkReplay;pkReplay=function(done){k40Rp(done);const r=S.rp;if(!r)return;r.k40=1;r.spd=1;r.pause=0;r.hold=0;r.cam='side';
+ const P=r.P,n=r.n,L=Math.hypot(P[n*3-3]-P[0],P[n*3-1]-P[2])||1;r.ux=(P[n*3-3]-P[0])/L;r.uz=(P[n*3-1]-P[2])/L;
+ const mx=(P[0]+P[n*3-3])/2,mz=(P[2]+P[n*3-1])/2;r.yaw=Math.atan2(r.tw.x-mx,r.tw.z-mz);r.pitch=.35;r.dist=S.lastRec&&S.lastRec.putt?2.6:Math.max(14,L*.28);
+ if(K40.keep){r.cam=K40.keep.cam;r.spd=K40.keep.spd;r.yaw=K40.keep.yaw;r.pitch=K40.keep.pitch;r.dist=K40.keep.dist;K40.keep=null}
+ k40Colors(r);try{let my=-1e9;for(let i=0;i<n;i++)if(P[i*3+1]>my)my=P[i*3+1];if(!S.lastRec.putt){const l=document.getElementById('lt');l.insertAdjacentHTML('beforeend',`<div>${Math.round((my-P[1])*3.281)} FT<small>Apex</small></div>`)}}catch(e){}
+ k40Show(1);k40Sync(r,0)};
+const k40Re=pkReplayEnd;pkReplayEnd=function(s){const r=S.rp;if(r&&r.k40){if(r.hold&&!K40.end&&!s)return;if(s)K40.keep={cam:r.cam,spd:r.spd,yaw:r.yaw,pitch:r.pitch,dist:r.dist};else K40.keep=null}k40Re(s);if(!S.rp)k40Show(0)};
+const k40Rt=pkReplayTick;pkReplayTick=function(dt){const r=S.rp;if(!r||!r.k40||S.phase!=='replay'){k40Rt(dt);return}
+ if(!r.pause)r.t=Math.min(r.dur+1.5,r.t+dt*r.spd);
+ const u=Math.max(0,Math.min(1,r.t/r.dur)),i=Math.min(r.n-1,Math.floor(u*r.n));
+ ball.position.set(r.P[i*3],r.P[i*3+1],r.P[i*3+2]);pkRL.geometry.setDrawRange(0,i+1);if(r.lab)for(const[s,k]of r.lab)s.visible=i>=k;
+ k40Sync(r,u);const rec=K23.mr&&K23.mr.state==='recording';
+ if(r.t>=r.dur+1.5&&(!r.hold||rec)){K40.end=1;pkReplayEnd();K40.end=0}else if(r.t>=r.dur&&r.hold&&!r.pause){r.pause=1;k40Sync(r,1)}};
+const k40Ct=camTarget;camTarget=function(){const r=S.rp;if(S.phase!=='replay'||!r||!r.k40||r.cam==='side')return k40Ct();
+ const b=ball.position,pt=S.lastRec&&S.lastRec.putt;
+ if(r.cam==='behind'){tp.set(b.x-r.ux*(pt?2.2:9),b.y+(pt?.9:3.4),b.z-r.uz*(pt?2.2:9));tl.set(b.x+r.ux*(pt?1.5:8),b.y+.4,b.z+r.uz*(pt?1.5:8))}
+ else if(r.cam==='top'){tp.set(b.x-r.ux*2,b.y+(pt?4.5:55),b.z-r.uz*2);tl.set(b.x,b.y,b.z)}
+ else{const d=r.dist,cp=Math.cos(r.pitch);tp.set(b.x+Math.sin(r.yaw)*cp*d,b.y+Math.sin(r.pitch)*d+.3,b.z+Math.cos(r.yaw)*cp*d);tl.set(b.x,b.y+.3,b.z)}};
+view.addEventListener('pointerdown',e=>{const r=S.rp;if(S.phase==='replay'&&r&&r.k40){r.hold=1;K40.drag={x:e.clientX,y:e.clientY}}},true);
+view.addEventListener('pointermove',e=>{const r=S.rp,d=K40.drag;if(!d||!r||!r.k40)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;if(r.cam!=='free'){r.cam='free'}r.yaw-=dx*.008;r.pitch=Math.max(.05,Math.min(1.45,r.pitch+dy*.006));k40Sync(r)},true);
+addEventListener('pointerup',()=>{K40.drag=null},true);
+view.addEventListener('wheel',e=>{const r=S.rp;if(S.phase!=='replay'||!r||!r.k40)return;e.preventDefault();r.hold=1;r.cam='free';r.dist=Math.max(1.5,Math.min(140,r.dist*(1+Math.sign(e.deltaY)*.1)));k40Sync(r)},{passive:false});
+addEventListener('keydown',e=>{const r=S.rp;if(S.phase!=='replay'||!r||!r.k40||!r.hold)return;const k=e.key;
+ if(k===' '){r.pause=r.pause?0:1;if(r.t>=r.dur)r.t=0}else if(k==='ArrowLeft'||k==='ArrowRight'){r.pause=1;r.t=Math.max(0,Math.min(r.dur,r.t+(k==='ArrowRight'?.25:-.25)))}
+ else if(k==='c'||k==='C'){const o=['side','behind','top','free'];r.cam=o[(o.indexOf(r.cam)+1)%4]}else if(k==='Escape'||k==='Enter'){K40.end=1;pkReplayEnd();K40.end=0}
+ e.preventDefault();e.stopImmediatePropagation();k40Sync(r)},true);
+// ===== menu entry + clicks =====
+const k40B=k39Build;k39Build=function(){k40B();try{const dr=document.querySelector('.k39dr');if(!dr||dr.querySelector('[data-k40=tempo]'))return;const rows=[...dr.querySelectorAll('.row')],ref=rows.find(b=>/Controls/.test(b.textContent));
+ const b=document.createElement('button');b.className='row';b.dataset.k40='tempo';b.innerHTML='<div><b>Tempo trainer</b><span>Score and track your swing rhythm</span></div><span class="ar">›</span>';if(ref)ref.before(b);else dr.appendChild(b)}catch(e){}};
+M.addEventListener('click',e=>{const t=e.target.closest('[data-k40]');if(!t)return;e.stopPropagation();const a=t.dataset.k40;
+ if(a==='tempo')k40Modal();else if(a==='tog'){K40.tempo.on=K40.tempo.on?0:1;LS.set('fp_k40t',K40.tempo);t.textContent=K40.tempo.on?'Tempo guide: ON':'Tempo guide: OFF'}
+ else if(a==='clr'){K40.tempo.h=[];K40.tempo.best=0;LS.set('fp_k40t',K40.tempo);k40Modal()}},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#modal [data-k40]');if(!t)return;const a=t.dataset.k40;
+ if(a==='tog'){K40.tempo.on=K40.tempo.on?0:1;LS.set('fp_k40t',K40.tempo);t.textContent=K40.tempo.on?'Tempo guide: ON':'Tempo guide: OFF'}else if(a==='clr'){K40.tempo.h=[];K40.tempo.best=0;LS.set('fp_k40t',K40.tempo);k40Modal()}},true);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
