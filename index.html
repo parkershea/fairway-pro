@@ -4498,6 +4498,65 @@ function k45Pause(){const box=document.querySelector('#modal .mact');if(!box)ret
  [mk('Round',G.g,true),mk('Assists',G.a,false),mk('Display &amp; sound',G.d,false)].forEach(d=>{if(d)box.appendChild(d)});
  G.q.forEach(b=>{b.style.marginTop='12px';box.appendChild(b)})}
 
+// p46: full Profile screen with scoring, driving, approach, putting, history, course bests and insights
+const K46={key:'fp_p46'};
+function k46Get(){const d=LS.get(K46.key,null)||{};d.o=d.o||{};d.h=d.h||[];d.c=d.c||{};d.r=d.r||0;return d}
+function k46Set(d){LS.set(K46.key,d)}
+const k46CH=commitHole;commitHole=function(p,score){
+ try{if(p&&p.me&&p.hd&&S.mode!=='range'&&H&&!H.range){const d=k46Get(),hd=p.hd,par=H.par,df=score-par,o=d.o,inc=(k,v=1)=>o[k]=(o[k]||0)+v;
+  if(!d.since)d.since=Date.now();
+  inc('n');inc('str',score);
+  if(df<=-2)inc('eag');else if(df===-1)inc('bir');else if(df===0)inc('par');else if(df===1)inc('bog');else inc('dbl');
+  inc('p'+par+'n');inc('p'+par+'s',score);
+  if(hd.putts===1)inc('pu1');else if(hd.putts>=3)inc('pu3');else if(hd.putts===0)inc('chip');
+  inc('pu',hd.putts||0);
+  if(hd.drive){inc('drvN');inc('drvS',hd.drive)}
+  o.cur=df<=0?(o.cur||0)+1:0;o.best=Math.max(o.best||0,o.cur);
+  d.c[S.ci]=(d.c[S.ci]||0)+1;k46Set(d)}}catch(e){}
+ return k46CH.apply(this,arguments)};
+const k46Ho=holed;holed=function(){try{const sh=S.shot;if(sh&&sh.putt&&sh.start&&H&&!H.range){const ft=Math.hypot(sh.start.x-H.pin.x,sh.start.z-H.pin.z)*FT,d=k46Get();if(ft>(d.o.lp||0)){d.o.lp=Math.round(ft);k46Set(d)}}}catch(e){}return k46Ho.apply(this,arguments)};
+const k46ER=endRound;endRound=function(t){try{const me=S.players&&S.players[0],n=S.holes&&S.holes.length;
+  if(me&&me.me!==false&&n&&S.mode!=='range'&&S.mode!=='mp'&&!(S.daily&&S.daily.prac)){let ok=true;for(let i=0;i<n;i++)if(me.scores[i]==null)ok=false;
+   if(ok&&!S.k46done||S.k46rid!==S.rid&&ok){S.k46rid=S.rid;S.k46done=true;const d=k46Get();d.r++;d.h.unshift({t:Date.now(),ci:S.ci,n,s:tot(me,n),tp:toPar(me,n),m:S.mode});if(d.h.length>40)d.h.length=40;if(!d.since)d.since=Date.now();k46Set(d)}}}catch(e){}
+ return k46ER.apply(this,arguments)};
+const k46Pc=(a,b)=>b>0?Math.round(a/b*100):null,k46F=(v,s='')=>v==null?'–':v+s;
+function k46Row(label,n,tot,color){const pc=tot>0?Math.round(n/tot*100):0;return`<div class="k46r"><span>${label}</span><div class="k46b"><i style="width:${pc}%;background:${color}"></i></div><b>${n}</b><em>${tot?pc+'%':''}</em></div>`}
+function k46Kpi(v,k){return`<div class="kpi"><div class="v">${v}</div><div class="k">${k}</div></div>`}
+function k46Insights(s,o,putts){const c=[];const add=(name,val,bench,hi,n)=>{if(val==null||n<20)return;c.push({name,r:hi?val/bench:bench/val,val})};
+ add('driving accuracy',k46Pc(s.fir||0,s.firA||0),50,true,s.firA||0);add('greens in regulation',k46Pc(s.gir||0,s.girA||0),40,true,s.girA||0);
+ add('putting',putts,1.9,false,s.holes||0);add('scrambling',k46Pc(s.scrS||0,s.scrA||0),30,true,s.scrA||0);add('bunker play',k46Pc(s.sandS||0,s.sandA||0),25,true,s.sandA||0);
+ if(c.length<2)return'<p class="sm">Play a few more rounds and your strengths and weak spots will show up here.</p>';
+ c.sort((a,b)=>b.r-a.r);const b=c[0],w=c[c.length-1];
+ return`<div class="k46in"><div><small>STRENGTH</small><b>${b.name[0].toUpperCase()+b.name.slice(1)}</b><span>Best part of your game compared with a typical amateur</span></div><div><small>WORK ON</small><b>${w.name[0].toUpperCase()+w.name.slice(1)}</b><span>Biggest room to save strokes</span></div></div>`}
+function k46Prof(){
+ const s=LS.get('fp_stats',{}),d=k46Get(),o=d.o,P=prof(),rec=LS.get('fp_rec',{}),badges=LS.get('fp_badges',{}),holes=s.holes||0,n=o.n||0;
+ const pph=holes?(s.putts||0)/holes:null,H18=d.h.filter(r=>r.n===18),best18=H18.length?Math.min(...H18.map(r=>r.tp)):null,avg=d.h.length?d.h.reduce((a,r)=>a+r.tp/r.n*18,0)/d.h.length:null;
+ const wins=P.wins||0,coins=(P.money||0),since=d.since?new Date(d.since).toLocaleDateString('en-US',{month:'short',year:'numeric'}):null;
+ const tpf=v=>v==null?'–':v===0?'E':v>0?'+'+v:''+v,avgf=v=>v==null?'–':(v>0?'+':'')+v.toFixed(1);
+ const score=[['Eagle or better',(o.eag||0),'#f2d36b'],['Birdies',(o.bir||0),'#7ed39a'],['Pars',(o.par||0),'#9ec6ee'],['Bogeys',(o.bog||0),'#e8a15e'],['Double or worse',(o.dbl||0),'#e0574a']];
+ const par=k=>o['p'+k+'n']?(o['p'+k+'s']/o['p'+k+'n']).toFixed(2):'–';
+ const byC=COURSES.slice(0,9).map((c,i)=>{const r9=rec[i+':9'],r18=rec[i+':18'];return`<tr><td>${esc(c.name)}</td><td>${d.c[i]||0}</td><td>${r9!=null?fmtPar(r9):'–'}</td><td>${r18!=null?fmtPar(r18):'–'}</td></tr>`}).join('');
+ const hist=d.h.slice(0,10).map(r=>`<tr><td>${new Date(r.t).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</td><td>${esc((COURSES[r.ci]||{name:'Course'}).name)}</td><td>${r.n}</td><td>${r.s}</td><td>${tpf(r.tp)}</td></tr>`).join('');
+ openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Profile</h2></div>
+ <div class="card"><div class="big">${esc(P.name||'Golfer')}</div><div class="sm">${since?'Tracking since '+since+' · ':''}${d.r} round${d.r===1?'':'s'} logged · ${holes.toLocaleString('en-US')} holes played · ${wins} career win${wins===1?'':'s'} · ${Object.keys(badges).length} of ${BADGES.length} badges</div></div>
+ <div class="kpis" style="margin-top:12px">${k46Kpi(avg==null?'–':avgf(avg),'Scoring avg (per 18)')}${k46Kpi(best18==null?'–':tpf(best18),'Best 18-hole round')}${k46Kpi(o.best||0,'Best par-or-better streak')}${k46Kpi((s.longest||0)?s.longest+' yd':'–','Longest drive')}</div>
+ <h3>Insights</h3>${k46Insights(s,o,pph)}
+ <h3>Scoring</h3>${n?score.map(([l,v,c])=>k46Row(l,v,n,c)).join(''):'<p class="sm">Scoring breakdown fills in as you finish holes.</p>'}
+ <div class="kpis" style="margin-top:10px">${k46Kpi(par(3),'Par 3 average')}${k46Kpi(par(4),'Par 4 average')}${k46Kpi(par(5),'Par 5 average')}${k46Kpi((s.birdies||0)+' / '+(s.eagles||0)+' / '+(s.aces||0),'Birdies / eagles / aces')}</div>
+ <h3>Off the tee</h3><div class="kpis">${k46Kpi(k46F(k46Pc(s.fir||0,s.firA||0),'%'),'Fairways hit')}${k46Kpi(o.drvN?Math.round(o.drvS/o.drvN)+' yd':'–','Average drive')}${k46Kpi(s.longest?s.longest+' yd':'–','Longest drive')}</div>
+ <h3>Approach and short game</h3><div class="kpis">${k46Kpi(k46F(k46Pc(s.gir||0,s.girA||0),'%'),'Greens in regulation')}${k46Kpi(k46F(k46Pc(s.scrS||0,s.scrA||0),'%'),'Scrambling')}${k46Kpi(k46F(k46Pc(s.sandS||0,s.sandA||0),'%'),'Sand saves')}${k46Kpi(o.chip||0,'Holed from off the green')}</div>
+ <h3>Putting</h3><div class="kpis">${k46Kpi(pph==null?'–':pph.toFixed(2),'Putts per hole')}${k46Kpi(n?k46F(k46Pc(o.pu1||0,n),'%'):'–','One-putts')}${k46Kpi(n?k46F(k46Pc(o.pu3||0,n),'%'):'–','Three-putts or worse')}${k46Kpi(o.lp?o.lp+' ft':'–','Longest putt holed')}</div>
+ <h3>Recent rounds</h3>${hist?`<table class="pkt"><tr><th>Date</th><th>Course</th><th>Holes</th><th>Score</th><th>To par</th></tr>${hist}</table>`:'<p class="sm">Finish a round and it will be logged here with the date, course and score.</p>'}
+ <h3>Course bests</h3><table class="pkt"><tr><th>Course</th><th>Holes played</th><th>Best 9</th><th>Best 18</th></tr>${byC}</table>
+ <p class="sm" style="margin-top:10px">Some figures (scoring split, average drive, putt splits, round history) started counting with this update, so they only include rounds from now on. Totals like fairways, greens and birdies include your earlier play too.</p>
+ <div class="mfoot"><button class="link" data-pk="trophy">Trophy room</button><button class="link" data-k41="1">World records</button><button class="link" data-k46="reset">Reset profile stats</button></div>`)}
+// the Profile tab and My stats links open the full screen
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-go="stats"]');if(t){e.stopPropagation();e.preventDefault();k46Prof();return}
+ const r=e.target.closest&&e.target.closest('[data-k46="reset"]');if(r){e.stopPropagation();if(r.dataset.sure!=='1'){r.dataset.sure='1';r.textContent='Tap again to erase profile stats';return}try{localStorage.removeItem('fp_stats');localStorage.removeItem(K46.key)}catch(x){}k46Prof()}},true);
+(function(){const st=document.createElement('style');st.textContent=`.k46r{display:grid;grid-template-columns:130px 1fr 44px 44px;gap:10px;align-items:center;margin:8px 0;font-size:14px}.k46b{height:10px;border-radius:6px;background:rgba(246,240,220,.1);overflow:hidden}.k46b i{display:block;height:100%;border-radius:6px}.k46r b{text-align:right}.k46r em{font-style:normal;color:var(--dim);font-size:12px;text-align:right}
+.k46in{display:grid;grid-template-columns:1fr 1fr;gap:12px}.k46in>div{padding:14px;border:1px solid var(--line);border-radius:10px;background:rgba(246,240,220,.04);display:flex;flex-direction:column;gap:3px}.k46in small{color:var(--gold);letter-spacing:.12em;font-size:11px}.k46in b{font:700 20px 'Playfair Display',Georgia,serif}.k46in span{font-size:12.5px;color:var(--dim)}
+@media(max-width:560px){.k46in{grid-template-columns:1fr}.k46r{grid-template-columns:100px 1fr 36px 36px}}`;document.head.appendChild(st)})();
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
