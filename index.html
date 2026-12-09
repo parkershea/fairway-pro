@@ -3838,6 +3838,96 @@ const k29C=k17Coins;k17Coins=function(){k29C();try{const w=Math.round(prof().win
 const k29ER=endRound;endRound=function(t){const w0=prof().win||0;k29ER(t);try{const d=Math.round((prof().win||0)-w0);if(d>0){const mb=$('#modal .mbox');if(mb&&!mb.querySelector('#k29w')){const c=document.createElement('div');c.className='card';c.id='k29w';c.style.cssText='margin:10px 0;border-color:#8FD3FF';c.innerHTML=`<b>🏆 Winnings +${d.toLocaleString('en-US')}</b><div class="sm">Tournament winnings are kept separate from coins. Spend them on cosmetics in the Locker room.</div>`;const act=mb.querySelector('.mact');act?mb.insertBefore(c,act):mb.appendChild(c);S.endHTML=mb.innerHTML}}}catch(e){}};
 K25.hubs.shop[1]='Coins buy gear and upgrades. Winnings from tournaments are for cosmetics only.';
 
+// ---------- p30: tee boxes + C key scorecard ----------
+const K30={T:{"0":[["Members",[365,515,340,170,400,165,330,480,395,450,400,145,455,380,475,145,370,385]]],"1":[["Gold",[349,491,381,308,145,490,98,388,463,428,349,187,390,545,375,378,176,531]],["Gold/White",[349,491,340,308,134,465,98,388,436,408,349,176,370,490,375,368,166,531]],["Red",[310,358,285,197,111,420,87,349,350,338,298,126,295,446,247,312,142,454]]],"2":[["Blue/White",[360,507,160,359,422,360,382,168,546,392,469,332,156,377,366,486,128,426]],["White",[360,469,134,324,422,333,382,168,522,351,469,296,141,377,366,470,115,387]],["White/Green",[360,469,134,263,360,333,329,168,453,247,395,296,141,334,366,410,115,336]],["Green",[292,381,97,263,360,269,329,121,453,247,395,243,109,334,288,410,92,336]]],"3":[["Black",[367,400,366,413,519,368,359,170,349,341,173,309,414,527,415,377,449,354]],["Blue",[355,385,344,402,509,358,347,157,290,310,164,303,391,514,391,346,427,366]],["Green",[346,368,322,397,462,324,340,143,263,296,154,299,379,492,369,327,417,346]]],"4":[["White",[263,460,242,364,387,246,395,466,132,363,321,444,326,351,492,181,388,369]],["Yellow",[225,433,204,318,370,216,342,439,128,281,308,443,283,313,428,150,317,293]],["Green",[220,370,123,207,300,216,272,354,62,281,223,317,210,245,372,120,312,215]]],"5":[["Gold",[408,335,556,223,458,330,142,422,389,342,178,392,379,172,347,406,327,389]],["White",[408,313,556,213,448,327,128,414,389,342,160,382,353,142,319,391,322,389]],["Red",[408,297,471,184,439,314,118,406,341,331,148,323,308,121,305,321,262,407]],["Red/Green",[269,177,350,184,323,314,118,330,341,262,96,323,234,121,220,321,193,295]],["Green",[269,177,350,100,323,262,118,330,291,262,96,251,234,121,220,321,193,295]]],"6":[["Blue/White",[445,175,376,429,350,501,453,205,529,490,413,150,415,371,404,170,355,301]],["White",[445,175,364,429,326,478,453,205,514,478,388,140,393,371,373,162,355,301]],["White/Gold",[416,175,323,357,326,456,370,185,465,478,388,140,393,353,296,162,355,274]],["Gold",[416,148,323,357,289,456,370,185,465,415,365,107,362,353,296,132,324,274]],["Forward Gold",[410,144,255,351,284,403,366,183,460,416,364,104,358,308,291,129,322,270]]],"7":[["V",[485,365,470,180,400,465,485,380,205,440,425,215,425,405,415,210,625,540]],["IV",[475,360,435,155,370,415,480,360,195,430,395,180,400,385,380,180,550,520]],["III",[470,350,400,135,360,375,465,350,180,380,355,155,360,375,370,160,495,490]],["II",[455,290,325,115,315,320,455,345,135,320,345,145,305,330,335,110,425,360]],["I \u00b7 Forward",[440,290,325,75,270,320,385,285,125,320,320,95,305,295,300,110,380,360]]],"8":[["V",[485,420,220,405,420,430,215,540,345,160,590,345,400,405,155,435,565,465]],["IV",[470,410,180,385,395,405,190,505,320,150,545,330,365,380,140,380,525,435]],["III",[450,395,160,335,385,375,180,470,290,130,485,320,350,365,130,370,450,420]],["II",[445,365,150,280,350,360,145,435,285,120,445,300,335,310,110,295,425,420]],["I \u00b7 Forward",[380,305,130,280,310,300,95,435,230,120,445,230,290,310,85,295,425,340]]]},act:null,okey:'fp_k30'};
+function k30Sav(){return LS.get(K30.okey,{})}
+function k30List(ci){const g=COURSES[ci].yards,o=[{n:'Championship',a:g.slice()}];(K30.T[ci]||[]).forEach(([n,a])=>o.push({n,a:a.map((v,i)=>Math.min(v,g[i]))}));return o}
+function k30Tot(a){return a.reduce((x,y)=>x+y,0)}
+function k30Render(){const el=document.getElementById('k30t');if(!el)return;const L=k30List(SU.ci);if(!(SU.tee>=0&&SU.tee<L.length))SU.tee=0;
+ el.innerHTML=`<div class="seg" style="flex-wrap:wrap">${L.map((t,i)=>`<button data-k="tee" data-v="${i}" class="${SU.tee===i?'on':''}">${t.n} · ${k30Tot(t.a).toLocaleString('en-US')}</button>`).join('')}</div><div class="sm" style="margin-top:6px">${SU.tee?'Real scorecard yardages for this tee.':'The full tournament yardage.'} Records and ghost runs only count from the Championship tees.</div>`}
+const k30Setup=setup;setup=function(mode){k30Setup(mode);const h=[...M.querySelectorAll('h3')].find(x=>x.textContent==='Holes');if(!h)return;SU.tee=(k30Sav().t||{})[SU.ci]||0;h.insertAdjacentHTML('beforebegin','<h3>Tees</h3><div id="k30t"></div>');k30Render()};
+M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ci!=null){SU.tee=(k30Sav().t||{})[SU.ci]||0;k30Render()}else if(t.dataset.k==='tee'){const s=k30Sav();s.t=s.t||{};s.t[SU.ci]=SU.tee;LS.set(K30.okey,s)}});
+function k30Apply(){const c=COURSES[S.ci];if(!c)return;if(!c.y0)c.y0=c.yards.slice();c.yards=c.y0.slice();K30.act=null;
+ if(S.daily||!['quick','vs','mp'].includes(S.mode)||!SU.tee)return;const L=k30List(S.ci),t=L[SU.tee];if(!t)return;c.yards=t.a.slice();K30.act={ci:S.ci,d:c.y0.map((v,i)=>v-t.a[i]),n:t.n}}
+const k30SR=startRound;startRound=function(){k30SR();k30Apply()};
+const k30Gen=genHole;genHole=function(ci,hi){const H=k30Gen(ci,hi),A=K30.act;if(A&&A.ci===ci&&A.d[hi]>0&&!H.range){const s=Math.min(A.d[hi]/YD,H.len*.6),P=H.path;let i=0;while(i<P.length-1&&P[i].s<s)i++;const q=P[i];H.tee.x=q.x;H.tee.z=q.z;H.tee.dx=q.dx;H.tee.dz=q.dz;H.tee.h=epAt(H,s)+.5;H.k30s=s}return H};
+const k30CH=commitHole;commitHole=function(p,sc){const sn=K30.act?JSON.stringify(LS.get('fp_hrec',{})):null;k30CH(p,sc);if(sn)LS.set('fp_hrec',JSON.parse(sn))};
+const k30Key=k23Key;k23Key=function(){return k30Key()+(K30.act?'@'+K30.act.n:'')};
+const k30Home=home;home=function(){K30.act=null;if(COURSES[S.ci]&&COURSES[S.ci].y0)COURSES[S.ci].yards=COURSES[S.ci].y0.slice();k30Home.apply(this,arguments)};
+// C opens the scorecard (camera stays on V)
+addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const mo=$('#modal');
+ if(!mo.hidden){if(K30.card&&mo.querySelector('table.sc')){const b=mo.querySelector('[data-a="close"]');if(b){e.stopImmediatePropagation();e.preventDefault();K30.card=false;b.click()}}return}
+ if($('#hud').hidden||!S.players||!S.players.length||!S.holes||(H&&H.range)||S.phase==='menu'||S.phase==='locker')return;
+ e.stopImmediatePropagation();e.preventDefault();K30.card=true;scorecard(false,true)},true);
+const k30Keys=pkKeysModal;pkKeysModal=function(){k30Keys();const b=document.querySelector('#modal .pkt');if(b){b.innerHTML=b.innerHTML.replace('<td>C or V</td>','<td>V</td>').replace('<tr><td>G</td>','<tr><td>C</td><td>Scorecard (press again to close)</td></tr><tr><td>G</td>')}};
+
+// ---------- p31: Daily challenge = randomly generated holes ----------
+const K31={cache:{}};
+const K31N=['The Narrows','Long Shadow','Willow Bend','Lookout','Quarry','Hidden Dell','The Gap','Heron','Ridgeline','Sunken Garden','Kettle','Windmill','Tall Pines','Old Wall','The Shelf','Crosswinds','Marigold','Foxglove','Bluebell','Cedar Run','Skylark','Drumlin','The Hollow','Thistle'];
+function k31Make(d){const key=d.key+'|'+((d.theme&&d.theme.id)||'');if(K31.cache[key])return K31.cache[key];
+ const R=mulberry(d.seed*977+13),T=d.theme||{},pk=a=>a[Math.floor(R()*a.length)],th=pk(THKEY);
+ let pars=T.par3?Array(9).fill(3):T.hard?[4,4,4,4,4,4,5,5,3]:T.risk?[4,4,4,4,4,5,5,4,3]:[4,4,4,4,4,3,3,5,5];
+ if(!T.par3)for(let i=pars.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[pars[i],pars[j]]=[pars[j],pars[i]]}
+ const nm=K31N.slice();const holes=pars.map((p,i)=>{const y=Math.round(p===3?(T.par3?125+R()*110:T.hard?190+R()*50:135+R()*85):p===4?(T.risk?285+R()*75:T.hard?435+R()*50:350+R()*105):(T.risk?470+R()*55:T.hard?585+R()*40:515+R()*80)),sp={n:nm.splice(Math.floor(R()*nm.length),1)[0],p,y},k=[];
+  if(p>3&&R()<.58){const sd=R()<.5?-1:1;sp.b=[[.5+R()*.18,0],[1,Math.round(sd*(14+R()*40))]]}
+  const gs=['g:L','g:R','g:B','g:FL','g:FR'];for(let n=2+Math.floor(R()*3);n>0;n--)k.push(gs.splice(Math.floor(R()*gs.length),1)[0]+(R()<.35?':l':''));
+  if(p>3)for(let n=1+Math.floor(R()*2);n>0;n--)k.push(`f:${Math.round(y*(.5+R()*.22))}:${R()<.5?'L':'R'}:${pk(['s','m','l'])}`);
+  sp.k=k;const r=R();
+  if(p===3&&r<.2){sp.gw=28;sp.gd=32;sp.w=['i:40'];sp.k=['g:FR:s']}else if(p===3&&r<.45)sp.w=['gs:'+pk(['FL','FR','L','R'])+':30:22'];else if(p>3&&y>370&&r<.3)sp.w=[`s:${R()<.5?'L':'R'}:${Math.round(y*.35)}:${Math.round(y*.8)}:6:28`];
+  if(R()<.55)sp.el=Math.round((R()-.5)*44);return sp});
+ const c={name:'Daily Course',loc:'Generated for '+d.key,theme:th,seed:d.seed%90000+11,holes,custom:true,gen:true,pars:holes.map(h=>h.p),yards:holes.map(h=>h.y),names:holes.map(h=>h.n)};c.total=c.yards.reduce((a,b)=>a+b,0);c.par=c.pars.reduce((a,b)=>a+b,0);K31.cache[key]=c;return c}
+const k31DI=pkDailyInfo;pkDailyInfo=function(){const d=k31DI();if(d.gen)return d;const c=k31Make(d);let i=COURSES.indexOf(c);if(i<0){if(COURSES.length>NC&&COURSES[COURSES.length-1].custom)COURSES.pop();COURSES.push(c);i=COURSES.length-1}
+ const par=c.par,T=d.theme||{},m=T.med||[1,-1,-3];d.ci=i;d.gen=1;d.holes=[0,1,2,3,4,5,6,7,8];d.par=par;d.medals={bronze:par+m[0],silver:par+m[1],gold:par+m[2]};d.goal=d.medals.silver;return d};
+const k31CC=courseCards;courseCards=function(sel){return k31CC(sel).replace(/<button class="cc[^"]*" data-ci="(\d+)">(?:(?!<\/button>)[\s\S])*<\/button>/g,(m,i)=>COURSES[+i]&&COURSES[+i].gen?'':m)};
+const k31DM=pkDailyMenu;pkDailyMenu=function(){k31DM();[...M.querySelectorAll('.sm,div')].forEach(el=>{if(el.children.length===0&&/Front nine|Back nine|Selected holes/.test(el.textContent))el.textContent=el.textContent.replace(/Front nine|Back nine|Selected holes/,'Nine generated holes')})};
+
+// ---------- p32: prettier driving range (yardage boards, flower beds, tree line) ----------
+function k32Tex(w,h,fn){const cv=document.createElement('canvas');cv.width=w;cv.height=h;fn(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t}
+function k32Inst(G,geo,mat,list,shadow){if(!list.length||!THREE.InstancedMesh)return;const im=new THREE.InstancedMesh(geo,mat,list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),pp=new THREE.Vector3(),ss=new THREE.Vector3(),cc=new THREE.Color();
+ list.forEach((a,i)=>{q.setFromEuler(e.set(0,a.ry||0,0));pp.set(a.x,a.y,a.z);ss.set(a.sx,a.sy,a.sz);m.compose(pp,q,ss);im.setMatrixAt(i,m);if(a.c!=null){cc.set(a.c);im.setColorAt&&im.setColorAt(i,cc)}});im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=!!shadow;G.add(im)}
+function k32Range(){if(!H||!H.range||!holeG)return;try{const R=mulberry(777),G=new THREE.Group();holeG.add(G);const hh=(x,z)=>probe(H,x,z).h;
+ const FLC=['#ff6fa8','#ffffff','#ffd84a','#b98cf0','#ff8a5c','#f26a8d','#ffe9a8'],fl=[];
+ // yardage boards, flower rings and floating labels at every target
+ H.xg.forEach((g,i)=>{const yd=g.yd,side=g.x<0?1:-1;
+  for(let r=0;r<3;r++){const rad=g.ra*(1.45+r*.28),n=26+r*10;for(let k=0;k<n;k++){const a=k/n*6.2832+R()*.3,x=g.x+Math.cos(a)*(rad+R()*.9),z=g.z+Math.sin(a)*(rad+R()*.9);fl.push({x,y:hh(x,z)+.13,z,sx:1,sy:.8,sz:1,c:FLC[Math.floor(R()*FLC.length)]})}}
+  const bx=g.x+side*(g.ra+7),bz=g.z+2,bg=new THREE.Group();bg.position.set(bx,hh(bx,bz),bz);bg.rotation.y=Math.PI+side*.12;
+  const tex=k32Tex(256,128,(x,w,h)=>{x.fillStyle='#123a22';x.fillRect(0,0,w,h);x.strokeStyle='#e0b94f';x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);x.fillStyle='#fff7df';x.font='bold 76px Georgia,serif';x.textAlign='center';x.fillText(String(yd),w/2,82);x.fillStyle='#e0b94f';x.font='bold 22px Georgia,serif';x.fillText('YARDS',w/2,112)});
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3),new THREE.MeshStandardMaterial({map:tex,roughness:.7}));pl.position.y=1.9;bg.add(pl);
+  for(const sx of[-1.1,1.1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2,6),new THREE.MeshStandardMaterial({color:0x4a2f19}));po.position.set(sx,1,-.05);bg.add(po)}G.add(bg);
+  if(THREE.Sprite&&THREE.SpriteMaterial){const t2=k32Tex(128,64,(x,w,h)=>{x.fillStyle='rgba(10,40,24,.78)';x.beginPath();x.roundRect?x.roundRect(4,6,w-8,h-12,14):x.rect(4,6,w-8,h-12);x.fill();x.fillStyle='#fff';x.font='bold 40px sans-serif';x.textAlign='center';x.fillText(String(yd),w/2,46)});const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t2,transparent:true,depthWrite:false}));const k=1.6+yd/70;sp.scale.set(k*2,k,1);sp.position.set(g.x,g.h+3.9+yd/90,g.z);G.add(sp)}
+ });
+ // tee-side planters
+ for(const sd of[-1,1])for(let k=0;k<46;k++){const x=sd*(11+R()*7),z=-6+R()*14;fl.push({x,y:hh(x,z)+.13,z,sx:1.1,sy:.9,sz:1.1,c:FLC[Math.floor(R()*FLC.length)]})}
+ // long flower borders down both sides of the fairway
+ for(let z=20;z<372;z+=3.2)for(const sd of[-1,1]){const x=sd*(40+R()*4);fl.push({x,y:hh(x,z)+.13,z,sx:1,sy:.8,sz:1,c:FLC[Math.floor(R()*FLC.length)]});if(R()<.5){const x2=sd*(44+R()*3);fl.push({x:x2,y:hh(x2,z)+.13,z,sx:1,sy:.8,sz:1,c:FLC[Math.floor(R()*FLC.length)]})}}
+ k32Inst(G,new THREE.IcosahedronGeometry(.24,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,flatShading:true}),fl,false);
+ // hedge, trees and shrubs
+ const trees=[],shr=[],trunk=[];for(let z=-14;z<395;z+=6.5)for(const sd of[-1,1]){const x=sd*(54+R()*14),h=5+R()*5,y=hh(x,z);trunk.push({x,y:y+h*.2,z,sx:.4,sy:h*.4,sz:.4});trees.push({x,y:y+h*.62,z,sx:2.2+R()*1.6,sy:h*.45,sz:2.2+R()*1.6,c:['#2c6b34','#357a3c','#245c2e','#3d8a44'][Math.floor(R()*4)]});if(R()<.7){const x2=sd*(47+R()*3);shr.push({x:x2,y:hh(x2,z)+.7,z,sx:1.5+R(),sy:.9+R()*.5,sz:1.5+R(),c:['#3f8f47','#2f7a3a','#58a257'][Math.floor(R()*3)]})}}
+ for(let x=-70;x<=70;x+=6){const z=392+R()*5,h=6+R()*4;trunk.push({x,y:hh(x,z)+h*.2,z,sx:.4,sy:h*.4,sz:.4});trees.push({x,y:hh(x,z)+h*.62,z,sx:3+R()*1.6,sy:h*.45,sz:3+R()*1.6,c:'#2c6b34'})}
+ k32Inst(G,new THREE.CylinderGeometry(1,1.15,1,6),new THREE.MeshStandardMaterial({color:0x5a3b22,roughness:1}),trunk,true);
+ k32Inst(G,new THREE.SphereGeometry(1,8,6),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true}),trees,true);
+ k32Inst(G,new THREE.SphereGeometry(1,7,5),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true}),shr,false);
+ // yardage stakes down the middle every 25 yards
+ for(let yd=25;yd<=275;yd+=25){const z=yd/YD,x=-26,bg=new THREE.Group();bg.position.set(x,hh(x,z),z);const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.9,6),new THREE.MeshStandardMaterial({color:0xffffff}));po.position.y=.45;const t3=k32Tex(64,32,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#123a22';c.font='bold 24px sans-serif';c.textAlign='center';c.fillText(String(yd),w/2,25)});const pl=new THREE.Mesh(new THREE.PlaneGeometry(.55,.3),new THREE.MeshBasicMaterial({map:t3}));pl.position.y=.95;pl.rotation.y=Math.PI;bg.add(po,pl);G.add(bg)}
+}catch(e){console.warn('range deco',e)}}
+const k32Sc=pkScene;pkScene=function(){k32Sc();k32Range()};
+
+// ---------- p33: difficulty presets ----------
+const K33={P:[
+ {n:'Casual',e:'😌',w:1.3,wd:.6,gsp:'slow',firm:'soft',pins:'friendly',as:1,d:'Wider miss window, calmer wind, slow soft greens, friendly pins and putt lines on.'},
+ {n:'Tour',e:'⛳',w:1,wd:1,gsp:'med',firm:'med',pins:'tournament',as:1,d:'The standard game.'},
+ {n:'Major',e:'🏆',w:.88,wd:1.15,gsp:'champ',firm:'firm',pins:'tournament',as:1,d:'Tighter swing window, firm fast greens and extra wind.'},
+ {n:'Pro',e:'🔥',w:.75,wd:1.35,gsp:'glass',firm:'firm',pins:'sunday',as:0,d:'Tightest swing, strong wind, glass-fast greens, Sunday pins and no putt-line help.'}],cur:1};
+function k33Pre(){return LS.get('fp_k33',{p:1}).p}
+function k33On(){return !S.daily&&['quick','vs','mp','career'].includes(S.mode)&&S.phase!=='menu'}
+const k33WF=winFor;winFor=function(ci,L,set){let w=k33WF(ci,L,set);if(ci<0||ci>13||!k33On())return w;return w*K33.P[K33.cur].w};
+const k33NW=newWind;newWind=function(R){k33NW(R);if(k33On()&&S.wind){const k=K33.P[K33.cur].wd;S.wind={...S.wind,x:S.wind.x*k,z:S.wind.z*k,mph:S.wind.mph*k}}};
+const k33SR=startRound;startRound=function(){K33.cur=S.daily?1:Math.max(0,Math.min(3,SU.pre!=null?SU.pre:k33Pre()));k33SR();S.assist=S.daily||K33.P[K33.cur].as?LS.get('fp_assist',1):0};
+const k33Home=home;home=function(){K33.cur=1;S.assist=LS.get('fp_assist',1);k33Home.apply(this,arguments)};
+const k33Setup=setup;setup=function(mode){if(SU.pre==null)SU.pre=k33Pre();k33Setup(mode);const h=[...M.querySelectorAll('h3')].find(x=>x.textContent==='Holes');if(!h)return;const P=K33.P[SU.pre];
+ h.insertAdjacentHTML('beforebegin',`<h3>Game preset</h3><div class="seg">${K33.P.map((p,i)=>`<button data-k="pre" data-v="${i}" class="${SU.pre===i?'on':''}">${p.e} ${p.n}</button>`).join('')}</div><div class="sm" id="k33d" style="margin-top:6px">${P.d}</div>`)};
+M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.dataset.k!=='pre')return;const p=K33.P[SU.pre];SU.gsp=p.gsp;SU.firm=p.firm;SU.pins=p.pins;LS.set('fp_k33',{p:SU.pre});if(S.mode==='quick'||S.mode==='vs'||S.mode==='mp')setup(S.mode)});
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
