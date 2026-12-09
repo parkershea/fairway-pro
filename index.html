@@ -4262,12 +4262,12 @@ const k42Pr=probe;probe=function(H,x,z){const r=k42Pr(H,x,z);try{
  r.h+=f*A*(big+(K42M[H.ci]||.09)*mound*sstep(8,26,d));return r}catch(e){return r}};
 
 // p43: neighbouring holes visible beside the one you are playing
-const k43B3=build3D;build3D=function(){
+let K43NB=[];const k43B3=build3D;build3D=function(){
  let NB=[];
  try{NB=k43Pick()}catch(e){NB=[]}
  try{if(NB.length)k43Clear(NB)}catch(e){}
  k43B3.apply(this,arguments);
- try{if(NB.length&&holeG)k43Draw(NB)}catch(e){}
+ K43NB=NB;try{if(NB.length&&holeG)k43Draw(NB)}catch(e){}
 };
 function k43Xf(o,x,z){const X=x-o.ax,Z=z-o.az;return[o.tx+X*o.c-Z*o.s,o.tz+X*o.s+Z*o.c]}
 function k43Dir(o,dx,dz){return[dx*o.c-dz*o.s,dx*o.s+dz*o.c]}
@@ -4350,6 +4350,87 @@ function k43Fan(x,z,ra,rl,dx,dz,c,lift,hh,seg,po,add,mat){
  for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,u=Math.cos(a)*ra,v=Math.sin(a)*rl,px=x+dx*v-dz*u,pz=z+dz*v+dx*u;pos.push(px,hh(px,pz)+lift,pz)}
  for(let i=0;i<seg;i++)idx.push(0,1+(i+1)%seg,1+i);
  const g=k43Mesh(pos,null,idx);add(g,mat(0,c,po))}
+
+// p44: life and conditions: golfers on neighbouring holes, ball marks, birds, ripples, round clock, caddie tendencies, firmness
+const K44={ppl:[],birds:[],mk:0,devs:[],cd:0,amb:25,firm:LS.get('fp_firm','medium'),clock:LS.get('fp_clock',true),last:performance.now()};
+const k44Sh=new THREE.MeshStandardMaterial({color:0x222222,roughness:1});
+function k44Man(shirt,pants){const g=new THREE.Group(),m=(w,h,d,c,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.9}));q.position.set(x,y,z);g.add(q);return q};
+ m(.2,.85,.2,pants,-.12,.43,0);m(.2,.85,.2,pants,.12,.43,0);const body=m(.5,.7,.28,shirt,0,1.2,0);m(.22,.22,.22,0xe0b896,0,1.7,0);m(.26,.07,.3,shirt,0,1.83,.05);
+ const bag=m(.22,.7,.2,0x2c3a2c,0,1.15,-.28);bag.rotation.x=.15;g.userData.body=body;g.traverse(o=>{o.castShadow=true});return g}
+function k44Cart(){const g=new THREE.Group(),m=(w,h,d,c,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.7}));q.position.set(x,y,z);g.add(q);return q};
+ m(1.2,.5,2.3,0xf2f2ee,0,.6,0);m(1.3,.07,1.5,0xffffff,0,1.75,.2);for(const sx of[-.55,.55])for(const sz of[-.4,.7])m(.07,1.1,.07,0x888888,sx,1.2,sz);
+ for(const sx of[-.6,.6])for(const sz of[-.8,.8])m(.15,.45,.45,0x111111,sx,.25,sz);g.traverse(o=>{o.castShadow=true});return g}
+const k44B3=build3D;build3D=function(){K44.ppl=[];K44.birds=[];K44.mk=0;k44B3.apply(this,arguments);try{k44People()}catch(e){}};
+function k44People(){
+ if(!H||H.range||!holeG||!K43NB||!K43NB.length)return;
+ const R=mulberry(H.seed+441);
+ for(const b of K43NB){const NH=b.NH,P=NH.path,pts=[];
+  for(let i=0;i<P.length;i+=2){const p=P[i];if(NH.fw0<1e8&&p.s<NH.fw0*.5)continue;const[x,z]=k43Xf(b.o,p.x,p.z);
+   if(x<H.bb.x0+6||x>H.bb.x1-6||z<H.bb.z0+6||z>H.bb.z1-6)continue;pts.push({x,z,y:probe(H,x,z).h})}
+  if(pts.length<8)continue;
+  const sh=[0xd84a4a,0x3a6fd8,0xf2f2f2,0xe0a53a,0x2f9a62,0x8a4ad8],pa=[0x2b2b35,0xcfc7b2,0x3b4a5c];
+  const n=2+(R()<.6?1:0);
+  for(let i=0;i<n;i++){const g=k44Man(sh[Math.floor(R()*sh.length)],pa[Math.floor(R()*pa.length)]);holeG.add(g);
+   K44.ppl.push({k:'man',g,pts,i:R()*pts.length*.8,sp:1.1+R()*.5,pause:R()*6,sw:0,lat:(i-1)*1.4,body:g.userData.body})}
+  if(R()<.8){const g=k44Cart();holeG.add(g);K44.ppl.push({k:'cart',g,pts,i:R()*pts.length*.5,sp:3.2,pause:R()*8,sw:0,lat:7})}
+ }}
+function k44Place(p,dt){
+ const n=p.pts.length;
+ if(p.pause>0){p.pause-=dt;if(p.sw>0){p.sw-=dt;const t=1.4-p.sw;if(p.body)p.body.rotation.y=Math.sin(t*4.5)*(t<1.1?.7:.1),p.g.rotation.x=0}}
+ else{p.i+=p.sp*dt/3.2;if(p.body)p.body.rotation.y=0;
+  if(p.i>=n-1){p.i=0;p.pause=3}
+  else if(Math.random()<dt*.07){p.pause=p.k==='man'?3.2:1.5;p.sw=p.k==='man'?1.4:0}}
+ const i0=Math.min(n-2,Math.floor(p.i)),f=p.i-i0,a=p.pts[i0],b=p.pts[i0+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
+ const x=a.x+dx*f+(-dz/L)*p.lat,z=a.z+dz*f+(dx/L)*p.lat;p.g.position.set(x,a.y+(b.y-a.y)*f,z);p.g.rotation.y=Math.atan2(dx,dz)}
+// ball marks
+const k44Land=land;land=function(pr){const sh=S.shot,first=sh&&!sh.bounced&&!sh.putt&&pr.s===GREEN&&S.club!==13;const b=ball.position,x=b.x,z=b.z;k44Land.apply(this,arguments);
+ try{if(first&&holeG&&K44.mk<14){K44.mk++;const m=new THREE.Mesh(new THREE.CircleGeometry(.1+Math.random()*.04,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1a3a14,transparent:true,opacity:.55,polygonOffset:true,polygonOffsetFactor:-6}));
+  m.position.set(x,probe(H,x,z).h+.014,z);holeG.add(m)}}catch(e){}};
+// water ripples on sinking
+const k44Pen=penalty;penalty=function(kind){const b=ball.position,x=b.x,y=b.y,z=b.z;k44Pen.apply(this,arguments);try{if(kind==='water'&&typeof pkRipple==='function'){pkRipple(x,y,z);setTimeout(()=>{try{pkRipple(x,y,z)}catch(e){}},350)}}catch(e){}};
+// birds
+const k44BM=new THREE.MeshBasicMaterial({color:0x1d1d1d,side:THREE.DoubleSide});
+function k44Flock(x,y,z,n,dir,far){const g=new THREE.Group();const birds=[];
+ for(let i=0;i<n;i++){const b=new THREE.Group(),w1=new THREE.Mesh(new THREE.PlaneGeometry(.45,.14),k44BM),w2=new THREE.Mesh(new THREE.PlaneGeometry(.45,.14),k44BM);w1.position.x=-.22;w2.position.x=.22;b.add(w1,w2);
+  b.position.set((Math.random()-.5)*4,(Math.random())*2,(Math.random()-.5)*4);b.userData={w1,w2,ph:Math.random()*6};if(far)b.scale.setScalar(3);g.add(b);birds.push(b)}
+ g.position.set(x,y,z);scene.add(g);K44.birds.push({g,birds,t:0,vx:Math.cos(dir)*(far?9:7),vz:Math.sin(dir)*(far?9:7),vy:far?0:3.2,life:far?22:5})}
+function k44Flush(){if(K44.cd>0||!ball)return;K44.cd=7;const b=ball.position;k44Flock(b.x,b.y+3,b.z,5+Math.floor(Math.random()*4),Math.random()*6.28,false)}
+const k44Lv=sfx.leaves;sfx.leaves=function(){k44Lv.apply(this,arguments);try{k44Flush()}catch(e){}};
+// round clock: sun sinks across the round
+function k44Clock(){try{
+ if(!K44.clock||!H||H.range||!S.holes||S.holes.length<9||['menu','flyover'].includes(S.phase)&&0)return;
+ if(!['sunny','noon','afternoon','golden'].includes(WXK))return;
+ const f=Math.min(1,(S.k||0)/Math.max(1,S.holes.length-1)),t=Math.max(0,(f-.35)/.65),w=WX[WXK],ss=WX.sunset;if(!ss)return;
+ const L=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),t*.8);
+ skyU.top.value.copy(L(w.top,ss.top));skyU.hor.value.copy(L(w.hor,ss.hor));skyU.sunCol.value.copy(L(w.sun,ss.sun));
+ const el=(w.el+(ss.el-w.el)*t*.85)*Math.PI/180,az=Math.atan2(sunDir.z,sunDir.x);sunDir.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));skyU.sunDir.value.copy(sunDir);
+ sun.color.copy(L(w.sun,ss.sun));sun.intensity=w.si+(ss.si-w.si)*t*.7;hemi.intensity=w.hemi+(ss.hemi-w.hemi)*t*.5;
+ scene.fog.color.copy(new THREE.Color(L(w.hor,ss.hor)).convertSRGBToLinear().multiplyScalar(1.18))}catch(e){}}
+const k44SH=startHole;startHole=function(){k44SH.apply(this,arguments);k44Clock()};
+// caddie tendencies
+const k44Rest=rest;rest=function(){try{const sh=S.shot,b=ball.position;if(sh&&!sh.putt&&!H.range&&sh.aimDir&&S.club!==13){const tot=Math.hypot(b.x-sh.start.x,b.z-sh.start.z),off=(b.x-sh.start.x)*(-sh.aimDir.z)+(b.z-sh.start.z)*sh.aimDir.x;
+  if(tot>45&&!sh.k44){sh.k44=1;K44.devs.push(off);if(K44.devs.length>12)K44.devs.shift()}}}catch(e){}return k44Rest.apply(this,arguments)};
+function k44Tend(){const d=K44.devs.slice(-6);if(d.length<4)return'';const r=d.filter(v=>v>5).length,l=d.filter(v=>v<-5).length;
+ if(r>=Math.ceil(d.length*.7))return`You've missed right ${r} of your last ${d.length}. Favor the left side a touch.`;
+ if(l>=Math.ceil(d.length*.7))return`You've missed left ${l} of your last ${d.length}. Favor the right side a touch.`;return''}
+const k44Cad=pkCaddie;pkCaddie=function(){k44Cad.apply(this,arguments);try{const el=$('#cad');if(S.caddieOn&&el&&el.style.display!=='none'&&S.club!==13){const t=k44Tend();if(t&&!el.innerHTML.includes('k44t'))el.innerHTML+=`<div class="k44t" style="margin-top:6px;opacity:.9">${t}</div>`}}catch(e){}};
+// firm and soft conditions
+const k44WR=wetRoll;wetRoll=function(s){const r=k44WR(s),m=K44.firm==='firm'?(s===GREEN?1.14:1.3):K44.firm==='soft'?(s===GREEN?.88:.78):1;return r*m};
+const k44WM=wetMul;wetMul=function(){return k44WM()*(K44.firm==='firm'?.9:K44.firm==='soft'?1.12:1)};
+const k44PE=pkPauseExtra;pkPauseExtra=function(){return k44PE()+`<button data-a="k44firm">Conditions: ${K44.firm[0].toUpperCase()+K44.firm.slice(1)}</button><button data-a="k44clk">Round clock: ${K44.clock?'On':'Off'}</button>`};
+$('#modal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.a==='k44firm'){K44.firm=({soft:'medium',medium:'firm',firm:'soft'})[K44.firm];LS.set('fp_firm',K44.firm);t.textContent='Conditions: '+K44.firm[0].toUpperCase()+K44.firm.slice(1);toast(K44.firm==='firm'?'Firm and fast: more bounce and roll':K44.firm==='soft'?'Soft: ball checks up, less roll':'Medium conditions',1800)}
+ if(t.dataset.a==='k44clk'){K44.clock=!K44.clock;LS.set('fp_clock',K44.clock);t.textContent='Round clock: '+(K44.clock?'On':'Off');if(!K44.clock&&WX[WXK])toast('Light stays put from the next hole',1600);else k44Clock()}});
+// ticker
+function k44Tick(dt){
+ for(const p of K44.ppl)k44Place(p,dt);
+ if(K44.cd>0)K44.cd-=dt;
+ for(let i=K44.birds.length-1;i>=0;i--){const f=K44.birds[i];f.t+=dt;f.g.position.x+=f.vx*dt;f.g.position.z+=f.vz*dt;f.g.position.y+=f.vy*dt;f.vy*=.985;
+  for(const b of f.birds){const a=Math.sin(f.t*14+b.userData.ph)*.7;b.userData.w1.rotation.z=a;b.userData.w2.rotation.z=-a;b.rotation.y=Math.atan2(-f.vz,f.vx)+Math.PI/2}
+  if(f.t>f.life){scene.remove(f.g);f.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});K44.birds.splice(i,1)}}
+ K44.amb-=dt;if(K44.amb<=0){K44.amb=45+Math.random()*60;if(H&&!H.range&&S.phase!=='menu'&&!(WX[WXK]&&WX[WXK].rain)){const c=cam.position,a=Math.random()*6.28;k44Flock(c.x+Math.cos(a)*120,c.y+45+Math.random()*20,c.z+Math.sin(a)*120,6+Math.floor(Math.random()*5),a+Math.PI,true)}}}
+function k44Loop(n){requestAnimationFrame(k44Loop);const dt=Math.min(.05,(n-K44.last)/1000);K44.last=n;try{k44Tick(dt)}catch(e){}}
+requestAnimationFrame(k44Loop);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
