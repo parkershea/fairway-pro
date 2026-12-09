@@ -3956,6 +3956,18 @@ function k36Tick(now){if(!K36.lt){K36.lt=now;return}const d=now-K36.lt;K36.lt=no
 requestAnimationFrame(function k36L(t){try{k36Tick(t)}catch(e){}requestAnimationFrame(k36L)});
 window.FPDBG={R3,scene,cam,get H(){return H}};
 
+// ---------- p37: ball never renders below the visible ground ----------
+// The ground mesh is a coarse grid (flat triangles) sampled from the smooth height function, so on curved ground the mesh can sit above the
+// "true" height and the ball looks sunk into it. Compute the exact mesh height under the ball (same triangle split) and lift the drawn ball.
+const K37={m:null};
+function k37Find(){K37.m=null;try{if(!holeG)return;let t=null;for(const m of holeG.children)if(m.isMesh&&m.material&&m.material.vertexColors&&m.geometry&&m.geometry.attributes.position.count>400&&(!t||m.geometry.attributes.position.count>t.geometry.attributes.position.count))t=m;if(!t)return;const P=t.geometry.attributes.position.array,x0=P[0],z0=P[2],st=P[3]-P[0];let nx=0;while(nx*3<P.length&&P[nx*3+2]===z0)nx++;K37.m={P,x0,z0,st,nx,nz:P.length/3/nx|0}}catch(e){}}
+function k37H(x,z){const m=K37.m;if(!m||m.st<=0)return null;const fx=(x-m.x0)/m.st,fz=(z-m.z0)/m.st;if(fx<0||fz<0||fx>=m.nx-1||fz>=m.nz-1)return null;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,n=m.nx,P=m.P,a=P[(j*n+i)*3+1],b=P[(j*n+i+1)*3+1],c=P[((j+1)*n+i)*3+1],d=P[((j+1)*n+i+1)*3+1];
+ return tx+tz<=1?a+tx*(b-a)+tz*(c-a):d+(1-tx)*(c-d)+(1-tz)*(b-d)}
+const k37Sc=pkScene;pkScene=function(){k37Sc();k37Find()};
+const k37R=R3.render.bind(R3);R3.render=function(s,c){const b=ball&&ball.position;if(b&&ball.visible!==false&&K37.m){const y0=b.y,h=k37H(b.x,b.z);if(h!=null&&h+.02>y0){b.y=h+.02;k37R(s,c);b.y=y0;return}}k37R(s,c)};
+
+if(window.FPDBG){FPDBG.K37=K37;FPDBG.k37H=k37H;FPDBG.probe=(x,z)=>probe(H,x,z).h}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
