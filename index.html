@@ -4115,19 +4115,26 @@ const k40Uc=updClub;updClub=function(){k40Uc.apply(this,arguments);try{k40Hud()}
 // ===== 2. tempo trainer =====
 function k40Pill(){let p=document.getElementById('k40pill');if(!p){p=document.createElement('div');p.id='k40pill';document.body.appendChild(p)}return p}
 function k40Say(txt,col,ms){const p=k40Pill(),w=document.getElementById('meterwrap'),r=w?w.getBoundingClientRect():null;p.style.left='50%';p.style.top=(r&&r.height?Math.max(70,r.top-40):innerHeight*.6)+'px';p.innerHTML=txt;p.style.borderColor=col;p.style.opacity=1;clearTimeout(K40.pt);if(ms)K40.pt=setTimeout(()=>{p.style.opacity=0},ms)}
-function k40Score(back,down,putt){if(!K40.tempo.on||back<150||down<30)return;const tr=putt?2:3,r=back/down,sc=Math.max(0,Math.min(100,Math.round(100*Math.exp(-Math.pow(Math.log(r/tr),2)/.5))));
+function k40Calc(back,down,putt){const tr=putt?2:3,r=back/down;return{tr,r,sc:Math.max(0,Math.min(100,Math.round(100*Math.exp(-Math.pow(Math.log(r/tr),2)/.5))))}}
+function k40Score(back,down,putt,fx){if(!K40.tempo.on||back<150||down<30)return;const c=k40Calc(back,down,putt),sc=c.sc,r=c.r,tr=c.tr;
  const lb=sc>=90?'Tour tempo':sc>=75?'Smooth':r>tr?'Quick transition':'Lazy through the ball',col=sc>=75?'#7be39a':sc>=55?'#f7d574':'#ff8a7a';
  const T=K40.tempo;T.h.push(sc);if(T.h.length>100)T.h.shift();T.best=Math.max(T.best||0,sc);LS.set('fp_k40t',T);
- k40Say(`Tempo <b style="color:${col}">${sc}</b> · ${r.toFixed(1)} : 1 <span style="opacity:.7">(target ${tr} : 1)</span> · ${lb}`,col,3200)}
-const k40Fire=fire;fire=function(){const ob=SW&&SW.ph==='ob',now=performance.now(),t0=K40.t0,tf=K40.tf,putt=S.club===13;k40Fire.apply(this,arguments);try{if(!ob&&t0&&tf)k40Score(tf-t0,now-tf,putt)}catch(e){}K40.t0=K40.tf=0};
+ k40Say(`Tempo <b style="color:${col}">${sc}</b> · ${r.toFixed(1)} : 1 <span style="opacity:.7">(target ${tr} : 1)</span> · ${lb}${fx?` <span style="opacity:.85">· ${fx}</span>`:''}`,col,3600)}
+// tempo changes the shot: tour tempo tightens dispersion, sloppy tempo costs power and pushes/pulls the ball
+function k40Apply(back,down,putt){if(!K40.tempo.on||!SW||SW.ph==='ob'||back<150||down<30)return'';
+ const c=k40Calc(back,down,putt),sc=c.sc;let fx='';
+ if(sc>=85){const g=(sc-85)/15;SW.dev*=1-.25*g;fx=g>.5?'tighter dispersion':'slightly tighter'}
+ else if(sc<70){const f=(70-sc)/70,pm=1-.10*f;SW.pow*=pm;SW.dev=SW.dev*(1+.4*f)+(c.r>c.tr?-1:1)*f*(putt?.02:.05);
+  fx=`−${Math.round(100*(1-pm))}% power, ${c.r>c.tr?'pull':'push'} risk`}
+ return fx}
+const k40Fire=fire;fire=function(){const ob=SW&&SW.ph==='ob',now=performance.now(),t0=K40.t0,tf=K40.tf,putt=S.club===13;let fx='';try{if(!ob&&t0&&tf)fx=k40Apply(tf-t0,now-tf,putt)}catch(e){}k40Fire.apply(this,arguments);try{if(!ob&&t0&&tf)k40Score(tf-t0,now-tf,putt,fx)}catch(e){}K40.t0=K40.tf=0};
 function k40Poll(){requestAnimationFrame(k40Poll);try{const n=performance.now();if(SW!==K40.sw){K40.sw=SW;K40.t0=K40.tf=0}
  if(SW&&SW.ph==='pull'){if(!K40.t0&&SW.by-SW.y0>3)K40.t0=n;if(K40.t0&&K40.tempo.on)k40Say(`Backswing ${((n-K40.t0)/1000).toFixed(2)} s`,'rgba(255,255,255,.35)',0)}
  else if(SW&&SW.ph==='flick'){if(!K40.tf)K40.tf=n;if(K40.tempo.on&&K40.t0)k40Say(`Downswing ${((n-K40.tf)/1000).toFixed(2)} s`,'rgba(255,255,255,.35)',0)}}catch(e){}}
-requestAnimationFrame(k40Poll);
+K40.tempo.on=1;requestAnimationFrame(k40Poll);
 function k40Modal(){const T=K40.tempo,h=T.h,avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'–',last=h.slice(-30);
  const bars=last.map((v,i)=>`<rect x="${i*10}" y="${60-v*.6}" width="8" height="${Math.max(1,v*.6)}" rx="2" fill="${v>=75?'#7be39a':v>=55?'#f7d574':'#ff8a7a'}"/>`).join('');
- modal(`<h2>Tempo trainer</h2><div class="sm">Great swings have a steady rhythm: the backswing takes about three times as long as the downswing (two times for putting). Each swing is scored on that ratio. It never changes your shot, it only trains your timing.</div>
- <div class="mact" style="margin:12px 0"><button class="p" data-k40="tog">${T.on?'Tempo guide: ON':'Tempo guide: OFF'}</button></div>
+ modal(`<h2>Tempo trainer</h2><div class="sm">Great swings have a steady rhythm: the backswing takes about three times as long as the downswing (two times for putting). Each swing is scored on that ratio. Tempo now changes the shot: a score of 85+ tightens your dispersion by up to 25%, and below 70 you lose up to 10% power and the ball is pushed (lazy downswing) or pulled (rushed transition).</div>
  <div class="sm"><b>${h.length}</b> swings scored · average <b>${avg(h)}</b> · last 10 <b>${avg(h.slice(-10))}</b> · best <b>${T.best||'–'}</b></div>
  <svg viewBox="0 0 300 62" width="100%" style="margin:12px 0;background:rgba(255,255,255,.05);border-radius:8px">${bars||'<text x="150" y="36" fill="#9aa" font-size="11" text-anchor="middle">Take some swings to see your last 30 scores</text>'}</svg>
  <div class="mact"><button data-k40="clr">Reset scores</button><button class="p" data-go="close">Done</button></div>`)}
@@ -4178,10 +4185,10 @@ addEventListener('keydown',e=>{const r=S.rp;if(S.phase!=='replay'||!r||!r.k40||!
 const k40B=k39Build;k39Build=function(){k40B();try{const dr=document.querySelector('.k39dr');if(!dr||dr.querySelector('[data-k40=tempo]'))return;const rows=[...dr.querySelectorAll('.row')],ref=rows.find(b=>/Controls/.test(b.textContent));
  const b=document.createElement('button');b.className='row';b.dataset.k40='tempo';b.innerHTML='<div><b>Tempo trainer</b><span>Score and track your swing rhythm</span></div><span class="ar">›</span>';if(ref)ref.before(b);else dr.appendChild(b)}catch(e){}};
 M.addEventListener('click',e=>{const t=e.target.closest('[data-k40]');if(!t)return;e.stopPropagation();const a=t.dataset.k40;
- if(a==='tempo')k40Modal();else if(a==='tog'){K40.tempo.on=K40.tempo.on?0:1;LS.set('fp_k40t',K40.tempo);t.textContent=K40.tempo.on?'Tempo guide: ON':'Tempo guide: OFF'}
+ if(a==='tempo')k40Modal();
  else if(a==='clr'){K40.tempo.h=[];K40.tempo.best=0;LS.set('fp_k40t',K40.tempo);k40Modal()}},true);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#modal [data-k40]');if(!t)return;const a=t.dataset.k40;
- if(a==='tog'){K40.tempo.on=K40.tempo.on?0:1;LS.set('fp_k40t',K40.tempo);t.textContent=K40.tempo.on?'Tempo guide: ON':'Tempo guide: OFF'}else if(a==='clr'){K40.tempo.h=[];K40.tempo.best=0;LS.set('fp_k40t',K40.tempo);k40Modal()}},true);
+ if(a==='clr'){K40.tempo.h=[];K40.tempo.best=0;LS.set('fp_k40t',K40.tempo);k40Modal()}},true);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
