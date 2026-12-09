@@ -3928,6 +3928,9 @@ const k33Setup=setup;setup=function(mode){if(SU.pre==null)SU.pre=k33Pre();k33Set
  h.insertAdjacentHTML('beforebegin',`<h3>Game preset</h3><div class="seg">${K33.P.map((p,i)=>`<button data-k="pre" data-v="${i}" class="${SU.pre===i?'on':''}">${p.e} ${p.n}</button>`).join('')}</div><div class="sm" id="k33d" style="margin-top:6px">${P.d}</div>`)};
 M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.dataset.k!=='pre')return;const p=K33.P[SU.pre];SU.gsp=p.gsp;SU.firm=p.firm;SU.pins=p.pins;LS.set('fp_k33',{p:SU.pre});if(S.mode==='quick'||S.mode==='vs'||S.mode==='mp')setup(S.mode)});
 
+// ---------- p34: only one wind indicator (top centre); left panel keeps just the slope ----------
+const k34WT=pkWidgetTick;pkWidgetTick=function(dt){k34WT(dt);const c=$('#pkwc'),t=$('#pkwt');if(c)c.style.display='none';if(t&&/^Wind/.test(t.innerHTML))t.innerHTML=t.innerHTML.replace(/^Wind.*?<br>/,'')};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
