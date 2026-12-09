@@ -4352,7 +4352,7 @@ function k43Fan(x,z,ra,rl,dx,dz,c,lift,hh,seg,po,add,mat){
  const g=k43Mesh(pos,null,idx);add(g,mat(0,c,po))}
 
 // p44: life and conditions: golfers on neighbouring holes, ball marks, birds, ripples, round clock, caddie tendencies, firmness
-const K44={ppl:[],birds:[],mk:0,devs:[],cd:0,amb:25,firm:LS.get('fp_firm','medium'),clock:LS.get('fp_clock',true),last:performance.now()};
+const K44={ppl:[],birds:[],mk:0,devs:[],cd:0,amb:25,clock:LS.get('fp_clock',true),last:performance.now()};
 const k44Sh=new THREE.MeshStandardMaterial({color:0x222222,roughness:1});
 function k44Man(shirt,pants){const g=new THREE.Group(),m=(w,h,d,c,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.9}));q.position.set(x,y,z);g.add(q);return q};
  m(.2,.85,.2,pants,-.12,.43,0);m(.2,.85,.2,pants,.12,.43,0);const body=m(.5,.7,.28,shirt,0,1.2,0);m(.22,.22,.22,0xe0b896,0,1.7,0);m(.26,.07,.3,shirt,0,1.83,.05);
@@ -4414,13 +4414,10 @@ function k44Tend(){const d=K44.devs.slice(-6);if(d.length<4)return'';const r=d.f
  if(r>=Math.ceil(d.length*.7))return`You've missed right ${r} of your last ${d.length}. Favor the left side a touch.`;
  if(l>=Math.ceil(d.length*.7))return`You've missed left ${l} of your last ${d.length}. Favor the right side a touch.`;return''}
 const k44Cad=pkCaddie;pkCaddie=function(){k44Cad.apply(this,arguments);try{const el=$('#cad');if(S.caddieOn&&el&&el.style.display!=='none'&&S.club!==13){const t=k44Tend();if(t&&!el.innerHTML.includes('k44t'))el.innerHTML+=`<div class="k44t" style="margin-top:6px;opacity:.9">${t}</div>`}}catch(e){}};
-// firm and soft conditions
-const k44WR=wetRoll;wetRoll=function(s){const r=k44WR(s),m=K44.firm==='firm'?(s===GREEN?1.14:1.3):K44.firm==='soft'?(s===GREEN?.88:.78):1;return r*m};
-const k44WM=wetMul;wetMul=function(){return k44WM()*(K44.firm==='firm'?.9:K44.firm==='soft'?1.12:1)};
-const k44PE=pkPauseExtra;pkPauseExtra=function(){return k44PE()+`<button data-a="k44firm">Conditions: ${K44.firm[0].toUpperCase()+K44.firm.slice(1)}</button><button data-a="k44clk">Round clock: ${K44.clock?'On':'Off'}</button>`};
+// pause menu: round clock toggle
+const k44PE=pkPauseExtra;pkPauseExtra=function(){return k44PE()+`<button data-a="k44clk">Round clock: ${K44.clock?'On':'Off'}</button>`};
 $('#modal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.a==='k44firm'){K44.firm=({soft:'medium',medium:'firm',firm:'soft'})[K44.firm];LS.set('fp_firm',K44.firm);t.textContent='Conditions: '+K44.firm[0].toUpperCase()+K44.firm.slice(1);toast(K44.firm==='firm'?'Firm and fast: more bounce and roll':K44.firm==='soft'?'Soft: ball checks up, less roll':'Medium conditions',1800)}
- if(t.dataset.a==='k44clk'){K44.clock=!K44.clock;LS.set('fp_clock',K44.clock);t.textContent='Round clock: '+(K44.clock?'On':'Off');if(!K44.clock&&WX[WXK])toast('Light stays put from the next hole',1600);else k44Clock()}});
+ if(t.dataset.a==='k44clk'){K44.clock=!K44.clock;LS.set('fp_clock',K44.clock);t.textContent='Round clock: '+(K44.clock?'On':'Off');toast(K44.clock?'Light shifts toward evening over the round':'Light stays the same all round',1800);if(K44.clock)k44Clock()}});
 // ticker
 function k44Tick(dt){
  for(const p of K44.ppl)k44Place(p,dt);
