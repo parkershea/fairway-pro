@@ -4137,7 +4137,7 @@ function k40Modal(){const T=K40.tempo,h=T.h,avg=a=>a.length?Math.round(a.reduce(
  modal(`<h2>Tempo trainer</h2><div class="sm">Great swings have a steady rhythm: the backswing takes about three times as long as the downswing (two times for putting). Each swing is scored on that ratio. Tempo now changes the shot: a score of 85+ tightens your dispersion by up to 25%, and below 70 you lose up to 10% power and the ball is pushed (lazy downswing) or pulled (rushed transition).</div>
  <div class="sm"><b>${h.length}</b> swings scored · average <b>${avg(h)}</b> · last 10 <b>${avg(h.slice(-10))}</b> · best <b>${T.best||'–'}</b></div>
  <svg viewBox="0 0 300 62" width="100%" style="margin:12px 0;background:rgba(255,255,255,.05);border-radius:8px">${bars||'<text x="150" y="36" fill="#9aa" font-size="11" text-anchor="middle">Take some swings to see your last 30 scores</text>'}</svg>
- <div class="mact"><button data-k40="clr">Reset scores</button><button class="p" data-go="close">Done</button></div>`)}
+ <div class="mact"><button data-k40="clr">Reset scores</button><button class="p" data-a="close">Done</button></div>`)}
 // ===== 3. replay studio =====
 function k40Css(){if(K40.css)return;K40.css=1;const s=document.createElement('style');s.textContent=`
 #k40pill{position:fixed;transform:translateX(-50%);z-index:45;padding:7px 14px;border-radius:999px;background:rgba(10,20,15,.86);border:1px solid rgba(255,255,255,.35);color:#fff;font:600 13px Inter,sans-serif;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -4209,7 +4209,7 @@ async function k41Try(){
  try{sfx.cheer()}catch(e){}toast('World record!',2500)}
 const k41ER=endRound;endRound=function(t){k41ER(t);try{k41Try().catch(()=>{})}catch(e){}};
 async function k41Menu(){
- modal(`<h2>World records</h2><div class="sm">Best 18-hole round on each course, from every player. Beat one in a Quick round, vs. or Career round to take it.</div><div id="k41l" class="sm" style="margin:12px 0">Loading…</div><div class="mact"><button class="p" data-go="close">Done</button></div>`);
+ modal(`<h2>World records</h2><div class="sm">Best 18-hole round on each course, from every player. Beat one in a Quick round, vs. or Career round to take it.</div><div id="k41l" class="sm" style="margin:12px 0">Loading…</div><div class="mact"><button class="p" data-a="close">Done</button></div>`);
  let j=null,err=0;try{j=await k41Get('')}catch(e){err=1}
  const el=document.getElementById('k41l');if(!el)return;
  if(err){el.innerHTML='World records are offline right now. Try again later.';return}
