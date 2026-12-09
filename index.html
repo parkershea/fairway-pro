@@ -3968,15 +3968,16 @@ const k37R=R3.render.bind(R3);R3.render=function(s,c){const b=ball&&ball.positio
 
 if(window.FPDBG){FPDBG.K37=K37;FPDBG.k37H=k37H;FPDBG.probe=(x,z)=>probe(H,x,z).h}
 
-// ---------- p38: player id hardening ----------
-// Uniform (no modulo bias) 12-char base36 id from crypto randomness; cached in memory so it can't change mid-session if storage is blocked.
+// ---------- p38: player id ----------
+// 6 chars from A-Z a-z 0-9 (62^6 = 56.8 billion), uniform via rejection sampling, cached in memory so it can't change mid-session.
+// Anyone holding an older-format id (9/12 lowercase) is issued a fresh 6-char one on next load.
 let K38ID='';
 olPid=function(){
  if(K38ID)return K38ID;
  let p=LS.get('fp_pid','');
- if(typeof p==='string'&&/^[a-z0-9]{8,16}$/.test(p)){K38ID=p;return p}
- const A='abcdefghijklmnopqrstuvwxyz0123456789',o=[];
- while(o.length<12){const u=crypto.getRandomValues(new Uint8Array(32));for(const b of u){if(b<252&&o.length<12)o.push(A[b%36])}}
+ if(typeof p==='string'&&/^[A-Za-z0-9]{6}$/.test(p)){K38ID=p;return p}
+ const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',o=[];
+ while(o.length<6){const u=crypto.getRandomValues(new Uint8Array(16));for(const b of u){if(b<248&&o.length<6)o.push(A[b%62])}}
  p=o.join('');K38ID=p;LS.set('fp_pid',p);return p};
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
