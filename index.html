@@ -4557,6 +4557,52 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 .k46in{display:grid;grid-template-columns:1fr 1fr;gap:12px}.k46in>div{padding:14px;border:1px solid var(--line);border-radius:10px;background:rgba(246,240,220,.04);display:flex;flex-direction:column;gap:3px}.k46in small{color:var(--gold);letter-spacing:.12em;font-size:11px}.k46in b{font:700 20px 'Playfair Display',Georgia,serif}.k46in span{font-size:12.5px;color:var(--dim)}
 @media(max-width:560px){.k46in{grid-template-columns:1fr}.k46r{grid-template-columns:100px 1fr 36px 36px}}`;document.head.appendChild(st)})();
 
+// p47: account sign-in (Google or email) in Profile, via Firebase Auth
+const K47={cfg:{apiKey:"AIzaSyCy26AlNYOk2CVffi8t6eS9CekEsQK542s",authDomain:"fairway-pro-league.firebaseapp.com",projectId:"fairway-pro-league",appId:"1:898956598985:web:0a0fb551dfed528426b718"},v:'10.12.2',user:null,ready:null,msg:'',busy:0};
+function k47Load(){
+ if(K47.ready)return K47.ready;
+ const ld=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
+ K47.ready=(async()=>{
+  const b=`https://www.gstatic.com/firebasejs/${K47.v}/`;
+  await ld(b+'firebase-app-compat.js');await ld(b+'firebase-auth-compat.js');
+  if(!firebase.apps.length)firebase.initializeApp(K47.cfg);
+  const a=firebase.auth();K47.auth=a;
+  a.onAuthStateChanged(u=>{K47.known=1;K47.user=u?{n:u.displayName||'',e:u.email||'',p:(u.providerData[0]||{}).providerId||''}:null;try{LS.set('fp_k47',K47.user)}catch(e){}k47Paint()});
+  return a})();
+ K47.ready.catch(()=>{K47.ready=null});
+ return K47.ready}
+function k47Err(e){
+ const c=(e&&e.code)||'';
+ const m={'auth/invalid-email':'That email address does not look right.','auth/missing-password':'Enter a password.','auth/weak-password':'Use a password with at least 6 characters.','auth/email-already-in-use':'An account with that email already exists. Try signing in.','auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'No account with that email. Tap Create account.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/popup-closed-by-user':'Google sign-in was closed before finishing.','auth/cancelled-popup-request':'Google sign-in was cancelled.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups, or use email.','auth/unauthorized-domain':'Google sign-in is not allowed on this web address. Use email here, or open the game at parkershea.github.io/fairway-pro.','auth/network-request-failed':'No connection. Check your internet and try again.','auth/operation-not-supported-in-this-environment':'Google sign-in does not work inside this preview. Use email, or open the game at parkershea.github.io/fairway-pro.'}[c];
+ return m||(e&&e.message==='load'?'Could not load sign-in. Check your connection (or try the full game page).':'Sign-in did not work. Try email instead.')}
+function k47Html(){
+ const u=K47.known?K47.user:LS.get('fp_k47',null);
+ const st='width:100%;box-sizing:border-box;margin-top:8px;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;font:600 16px Lato,Barlow,sans-serif;user-select:text;-webkit-user-select:text';
+ const msg=K47.msg?`<div class="sm" style="margin-top:8px;color:#f7b4a8">${esc(K47.msg)}</div>`:'';
+ if(u){const who=u.n||u.e;return `<div class="card" id="k47"><div class="sm" style="opacity:.7;letter-spacing:.08em">ACCOUNT</div><div class="big" style="font-size:20px">Signed in</div><div class="sm" style="margin-top:4px">${esc(who)}${u.n&&u.e?' · '+esc(u.e):''}</div><div class="sm" style="opacity:.7;margin-top:6px">Via ${u.p==='google.com'?'Google':'email'}. Your stats stay on this device for now.</div><div class="mact" style="margin-top:10px"><button data-k47="out">Sign out</button></div>${msg}</div>`}
+ return `<div class="card" id="k47"><div class="sm" style="opacity:.7;letter-spacing:.08em">ACCOUNT</div><div class="big" style="font-size:20px">Sign in</div><div class="sm" style="margin-top:4px">Use Google or an email to keep your name across devices.</div>
+ <button class="p" data-k47="google" style="width:100%;margin-top:10px">Continue with Google</button>
+ <div class="sm" style="text-align:center;opacity:.6;margin:10px 0 0">or use email</div>
+ <input id="k47e" type="email" autocomplete="email" placeholder="Email" style="${st}"><input id="k47p" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" style="${st}">
+ <div class="mact" style="margin-top:10px"><button class="p" data-k47="in" ${K47.busy?'disabled':''}>Sign in</button><button data-k47="new" ${K47.busy?'disabled':''}>Create account</button></div>
+ <div style="margin-top:8px"><button class="link" data-k47="reset">Forgot password?</button></div>${msg}</div>`}
+function k47Paint(){const el=document.getElementById('k47');if(!el)return;const e=document.getElementById('k47e'),p=document.getElementById('k47p'),ev=e&&e.value,pv=p&&p.value;el.outerHTML=k47Html();const e2=document.getElementById('k47e'),p2=document.getElementById('k47p');if(e2&&ev)e2.value=ev;if(p2&&pv)p2.value=pv}
+async function k47Do(a){
+ K47.msg='';
+ try{
+  if(a==='out'){const au=await k47Load();await au.signOut();return}
+  const au=await k47Load();
+  if(a==='google'){K47.busy=1;k47Paint();const pr=new firebase.auth.GoogleAuthProvider();await au.signInWithPopup(pr);toast('Signed in',1800)}
+  else{const e=(document.getElementById('k47e')||{}).value||'',p=(document.getElementById('k47p')||{}).value||'';
+   if(a==='reset'){if(!e.trim()){K47.msg='Type your email above first, then tap Forgot password.';return k47Paint()}await au.sendPasswordResetEmail(e.trim());K47.msg='Reset email sent. Check your inbox.';return k47Paint()}
+   K47.busy=1;k47Paint();
+   if(a==='in')await au.signInWithEmailAndPassword(e.trim(),p);else await au.createUserWithEmailAndPassword(e.trim(),p);
+   toast(a==='in'?'Signed in':'Account created',1800)}
+ }catch(err){K47.msg=k47Err(err)}
+ K47.busy=0;k47Paint()}
+const k47PF=k46Prof;k46Prof=function(){k47PF.apply(this,arguments);K47.msg="";K47.busy=0;try{const m=document.getElementById('menu')||M;const c=m.querySelector('.card');if(c&&!document.getElementById('k47')){c.insertAdjacentHTML('afterend',k47Html());k47Load().catch(()=>{})}}catch(e){}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-k47]');if(!t)return;e.stopPropagation();e.preventDefault();k47Do(t.dataset.k47)},true);
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
