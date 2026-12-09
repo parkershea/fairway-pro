@@ -3944,6 +3944,17 @@ const k35AG=animGolfer;animGolfer=function(dt){k35AG(dt);if(!golfer.visible||!GR
 const K35A=[-1.3,-2.9,-3.2,-3.4,-3.6,-3.9,-4.3,-4.7,-5,-5.1,-5.3,-5.6,-5.9];
 const k35SS=showStats;showStats=function(sh,tot,off){k35SS(sh,tot,off);try{if(sh.putt||sh.ci==null||sh.ci>12)return;const g=$('#stg');if(!g||g.querySelector('.k35'))return;const q=sh.q==='Perfect'?0:sh.q==='Good'?.5:1.1,aa=K35A[sh.ci]+(sh.side?Math.sign(sh.side)*0:0)-q*(sh.ci===0?-1:1)*.6;g.insertAdjacentHTML('beforeend',`<div class="k35">Attack angle<b>${aa>=0?'+':''}${aa.toFixed(1)}°</b></div>`)}catch(e){}};
 
+// ---------- p36: adaptive resolution (keeps frame rate steady on big / 2x screens) ----------
+const K36={r:null,min:.7,ema:0,lt:0,cool:2500,vs:1000};
+function k36Max(){return Math.min(devicePixelRatio,Q>1?2:1)}
+const k36AQ=applyQuality;applyQuality=function(){k36AQ();K36.r=k36Max();K36.cool=2500};
+function k36Tick(now){if(!K36.lt){K36.lt=now;return}const d=now-K36.lt;K36.lt=now;if(document.hidden||d>100||d<3){K36.cool=Math.max(K36.cool,1500);return}
+ K36.ema=K36.ema?K36.ema+(d-K36.ema)*.08:d;K36.vs=Math.min(K36.vs,Math.max(6,d));K36.cool-=d;if(K36.cool>0)return;
+ const mx=k36Max();if(K36.r==null)K36.r=mx;const hi=Math.max(21,K36.vs*1.4),lo=K36.vs*1.15;
+ if(K36.ema>hi&&K36.r>K36.min){K36.r=Math.max(K36.min,K36.r-(K36.ema>hi*1.4?.35:.2));R3.setPixelRatio(K36.r);K36.cool=1300;K36.ema=K36.vs*1.2}
+ else if(K36.ema<lo&&K36.r<mx){K36.r=Math.min(mx,K36.r+.1);R3.setPixelRatio(K36.r);K36.cool=5000}}
+requestAnimationFrame(function k36L(t){try{k36Tick(t)}catch(e){}requestAnimationFrame(k36L)});
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
